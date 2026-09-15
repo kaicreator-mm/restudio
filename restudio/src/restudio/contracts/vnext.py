@@ -1,9 +1,10 @@
 """Restudio vNext product-level contracts.
 
-These contracts sit above the legacy PipelineConfig.  They deliberately keep
-X2T -> T2T -> T2X as the fixed execution topology while introducing the
-product concepts frozen in the vNext PRD.
+These contracts sit above ``PipelineConfig``.  They preserve the frozen
+X2T -> T2T -> T2X execution topology while giving product-level concepts
+(Target Design, Harnesses, Review, Evidence and Memory) explicit durable state.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -40,14 +41,14 @@ class ContentIR(BaseModel):
     def from_transcript(cls, transcript: Transcript) -> "ContentIR":
         return cls(
             source_kind=transcript.source_kind,
-            segments=[s.model_copy(deep=True) for s in transcript.segments],
+            segments=[segment.model_copy(deep=True) for segment in transcript.segments],
             meta=dict(transcript.meta),
         )
 
     def to_transcript(self) -> Transcript:
         return Transcript(
             source_kind=self.source_kind,
-            segments=[s.model_copy(deep=True) for s in self.segments],
+            segments=[segment.model_copy(deep=True) for segment in self.segments],
             meta=dict(self.meta),
         )
 
@@ -71,9 +72,12 @@ class TargetXProposal(BaseModel):
     title: str
     rationale: str
     score: float = Field(ge=0.0, le=1.0)
+    ranking_basis: Literal["heuristic_priority"] = "heuristic_priority"
     expected_value: str | None = None
     estimated_effort: Literal["low", "medium", "high"] = "medium"
     required_confirmations: list[str] = Field(default_factory=list)
+    available: bool = True
+    unavailable_reason: str | None = None
 
 
 class ReviewMode(str, Enum):
@@ -106,6 +110,12 @@ class TargetXSpecification(BaseModel):
     created_at: str = Field(default_factory=_now)
 
 
+class HarnessMaturity(str, Enum):
+    STARTER = "starter"
+    STRONG_CANDIDATE = "strong_candidate"
+    BLOCKED = "blocked"
+
+
 class HarnessStep(BaseModel):
     id: str
     stage: Literal["x2t", "t2t", "t2x"]
@@ -113,8 +123,18 @@ class HarnessStep(BaseModel):
     enabled: bool = True
     prompt: str | None = None
     review: bool = False
+    review_if_quality_below: float | None = Field(None, ge=0.0, le=5.0)
     params: dict[str, Any] = Field(default_factory=dict)
     output_format: str | None = None
+
+
+class HarnessOutputRequirement(BaseModel):
+    """Snapshot-friendly acceptance contract for one T2X output."""
+
+    format: str
+    required: bool = True
+    description: str = ""
+    acceptance: list[str] = Field(default_factory=list)
 
 
 class TransformationHarness(BaseModel):
@@ -125,6 +145,14 @@ class TransformationHarness(BaseModel):
     source_kinds: list[SourceKind]
     target_type: str
     steps: list[HarnessStep]
+    maturity: HarnessMaturity = HarnessMaturity.STARTER
+    executable: bool = True
+    blocked_reason: str | None = None
+    workflow: list[str] = Field(default_factory=list)
+    constraints: list[str] = Field(default_factory=list)
+    failure_patterns: list[str] = Field(default_factory=list)
+    recovery: list[str] = Field(default_factory=list)
+    output_requirements: list[HarnessOutputRequirement] = Field(default_factory=list)
     acceptance: list[str] = Field(default_factory=list)
     evidence: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
@@ -137,8 +165,14 @@ class ProductionPlan(BaseModel):
     harness_id: str
     harness_version: str
     pipeline_config: dict[str, Any]
+    output_requirements: list[HarnessOutputRequirement] = Field(default_factory=list)
+    acceptance_criteria: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     created_at: str = Field(default_factory=_now)
+
+    @property
+    def required_outputs(self) -> list[str]:
+        return [item.format for item in self.output_requirements if item.required]
 
 
 class TargetDesignSession(BaseModel):
@@ -201,7 +235,10 @@ class EvidencePackage(BaseModel):
     status: str
     checks: dict[str, bool] = Field(default_factory=dict)
     review_open_count: int = 0
+    required_outputs: list[str] = Field(default_factory=list)
+    output_results: dict[str, dict[str, Any]] = Field(default_factory=dict)
     artifacts: dict[str, Any] = Field(default_factory=dict)
+    acceptance_failures: list[str] = Field(default_factory=list)
     provenance: list[dict[str, Any]] = Field(default_factory=list)
     generated_at: str = Field(default_factory=_now)
 
