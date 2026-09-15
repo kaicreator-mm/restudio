@@ -71,7 +71,7 @@ def _harnesses() -> dict[str, TransformationHarness]:
             "v0.3 strong-candidate harness for technically faithful localization with terminology "
             "control, timing-aware translation, quality scoring and review by exception."
         ),
-        source_kinds=[SourceKind.VIDEO, SourceKind.AUDIO],
+        source_kinds=[SourceKind.VIDEO],
         target_type="localized_video",
         maturity=HarnessMaturity.STRONG_CANDIDATE,
         steps=[
@@ -114,7 +114,7 @@ def _harnesses() -> dict[str, TransformationHarness]:
             HarnessStep(
                 id="video",
                 stage="t2x",
-                provider="dubbed_video",
+                provider="cosyvoice2",
                 output_format="dubbed_video",
             ),
         ],
@@ -127,6 +127,7 @@ def _harnesses() -> dict[str, TransformationHarness]:
             "accept only after required outputs and reviews satisfy Evidence",
         ],
         constraints=[
+            "Source must be video for the current dubbed-video renderer.",
             "Target language must be explicitly confirmed.",
             "Technical warnings, measurements, identifiers and procedure order must remain source-grounded.",
             "Independent T2X failures must be recorded; a surviving sibling must not hide a failed required output.",
