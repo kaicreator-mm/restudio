@@ -149,6 +149,17 @@ def select_target(design_id: str, body: SelectTarget) -> dict:
     vnext_store.put_design(session)
     vnext_store.put_spec(spec)
     vnext_store.put_plan(plan)
+
+    # A new accepted Target/Plan invalidates all prior production acceptance for
+    # the outputs this plan will regenerate. Physical files remain available for
+    # diagnostics, but they cannot satisfy the new target's Evidence.
+    projects.prepare_output_run(
+        session.project_id,
+        [output.format for output in compiled.enabled_t2x()],
+    )
+    projects.update_status(session.project_id, "configured")
+    vnext_store.delete("evidence", session.project_id)
+
     if body.save_pipeline:
         projects.save_config(session.project_id, compiled)
     return {
