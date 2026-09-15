@@ -25,8 +25,8 @@ class VNextStore:
     """Local-first structured metadata store for vNext product state.
 
     The generic JSON-object table is intentional for this early product layer,
-    but all production call sites should use typed helpers so storage shape does
-    not leak into domain logic.
+    but production call sites use typed helpers so persistence shape does not
+    leak into domain logic.
     """
 
     def __init__(self, path: Path | None = None):
@@ -35,9 +35,9 @@ class VNextStore:
         self._init()
 
     def _conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path)
-        conn.row_factory = sqlite3.Row
-        return conn
+        connection = sqlite3.connect(self.path)
+        connection.row_factory = sqlite3.Row
+        return connection
 
     def _init(self) -> None:
         with self._conn() as connection:
@@ -79,7 +79,10 @@ class VNextStore:
         if project_id is not None:
             sql += " and project_id=?"
             args.append(project_id)
-        sql += " order by updated_at desc"
+        # SQLite CURRENT_TIMESTAMP has second-level precision. rowid breaks ties
+        # deterministically so get_latest_spec/plan cannot return an older object
+        # when two selections are persisted within the same second.
+        sql += " order by updated_at desc, rowid desc"
         with self._conn() as connection:
             rows = connection.execute(sql, args).fetchall()
         return [cls.model_validate_json(row["payload"]) for row in rows]
