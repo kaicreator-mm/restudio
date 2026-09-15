@@ -1,22 +1,12 @@
-"""RunManager — registry of pipeline runs: queue, cancellation, reconnect (B3+D1).
+"""RunManager — registry of pipeline runs: queue, cancellation and reconnect.
 
-The Orchestrator stays the engine. RunManager adds the run lifecycle around it:
+The Orchestrator remains the execution engine. RunManager owns lifecycle around
+it: a run survives WebSocket disconnects, progress can be replayed, and one
+local heavy-media run executes at a time.
 
-- runs execute as asyncio tasks DECOUPLED from any WebSocket — a client
-  disconnecting does not stop the run;
-- every run keeps its event log so a later subscriber can REPLAY it (attach);
-- BATCH QUEUE (D1): runs start FIFO and only ONE runs executes at a time —
-  long media jobs fight for the same CPU/GPU, so we serialize them instead of
-  letting N projects thrash the machine;
-- one active/queued run per project (concurrent starts are rejected);
-- cooperative cancellation via a ``threading.Event`` that the orchestrator
-  checks at stage / T2T-node boundaries (see Orchestrator.run(cancel_event=...)).
-
-A paused run's coroutine has already returned — "resume" is always a NEW run
-(start with ``resume_past_pause``); ``attach`` on a paused run just replays its
-log so a reconnecting client sees where things stand.
-
-The registry and queue are in-memory; persistence of either is V1.
+v0.3 distinguishes a recoverable T2X sibling failure from a fatal run error.
+One output may fail while other independent outputs continue; subscribers must
+therefore keep streaming until the final run-level event arrives.
 """
 
 from __future__ import annotations
@@ -49,8 +39,6 @@ class RunStatus(str, Enum):
     CANCELLED = "cancelled"
 
 
-#: Events that end a subscriber's stream for one run. PAUSED / REVIEW_REQUIRED
-#: end the stream too: the run's coroutine has returned; resuming is a new run.
 _STREAM_END = {
     EventType.DONE,
     EventType.ERROR,
@@ -59,14 +47,22 @@ _STREAM_END = {
     EventType.REVIEW_REQUIRED,
 }
 
-#: Statuses for which attach() still returns the run.
 _ACTIVE = {RunStatus.RUNNING, RunStatus.PAUSED}
-
-#: Statuses that occupy the single execution slot.
 _BUSY = {RunStatus.RUNNING}
-
-#: Statuses that block a second start for the same project.
 _OCCUPIED = {RunStatus.RUNNING, RunStatus.QUEUED}
+
+
+def _is_recoverable_output_error(event: ProgressEvent) -> bool:
+    """A named T2X sibling error is evidence, not a fatal run boundary."""
+    return (
+        event.type == EventType.ERROR
+        and event.stage == Stage.T2X
+        and event.node_id is not None
+    )
+
+
+def _is_stream_end(event: ProgressEvent) -> bool:
+    return event.type in _STREAM_END and not _is_recoverable_output_error(event)
 
 
 @dataclass
@@ -79,24 +75,22 @@ class Run:
     task: asyncio.Task | None = None
     _subscribers: set = field(default_factory=set, repr=False)
 
-    def _push(self, ev: ProgressEvent) -> None:
-        self.log.append(ev)
-        for q in list(self._subscribers):
-            q.put_nowait(ev)
+    def _push(self, event: ProgressEvent) -> None:
+        self.log.append(event)
+        for queue in list(self._subscribers):
+            queue.put_nowait(event)
 
 
 class RunManager:
     def __init__(self, orchestrator):
         # Duck-typed on purpose: needs ``run(config, emit, *, start_stage=...,
-        # resume_past_pause=..., cancel_event=...)``. Not importing Orchestrator
-        # here avoids a circular import (orchestrator imports RunCancelled).
+        # resume_past_pause=..., cancel_event=...)``. Avoid importing Orchestrator
+        # here because orchestrator imports RunCancelled.
         self.orchestrator = orchestrator
         self._runs: dict[str, Run] = {}
-        self._launchers: dict[str, object] = {}  # run_id -> zero-arg launcher
+        self._launchers: dict[str, object] = {}
         self._queue: deque[str] = deque()
         self._counter = itertools.count(1)
-
-    # --- lifecycle -----------------------------------------------------------
 
     def start(
         self,
@@ -105,11 +99,11 @@ class RunManager:
         start_stage: Stage | None = None,
         resume_past_pause: bool = False,
     ) -> Run:
-        for r in self._runs.values():
-            if r.project_id == config.project_id and r.status in _OCCUPIED:
+        for existing in self._runs.values():
+            if existing.project_id == config.project_id and existing.status in _OCCUPIED:
                 raise RuntimeError(
                     f"Project '{config.project_id}' already has an active run "
-                    f"({r.run_id}). Cancel it or wait for it to finish."
+                    f"({existing.run_id}). Cancel it or wait for it to finish."
                 )
 
         run = Run(run_id=f"run_{next(self._counter)}", project_id=config.project_id)
@@ -117,14 +111,21 @@ class RunManager:
 
         def _launch() -> None:
             run.status = RunStatus.RUNNING
-            run._push(ProgressEvent(
-                type=EventType.PROGRESS, message=f"Run started ({run.run_id}).",
-            ))
+            run._push(
+                ProgressEvent(
+                    type=EventType.PROGRESS,
+                    message=f"Run started ({run.run_id}).",
+                )
+            )
 
-            async def _emit(ev: ProgressEvent) -> None:
-                if ev.type in (EventType.PAUSED, EventType.REVIEW_REQUIRED):
+            async def _emit(event: ProgressEvent) -> None:
+                if event.type in (EventType.PAUSED, EventType.REVIEW_REQUIRED):
                     run.status = RunStatus.PAUSED
-                run._push(ev)
+                elif event.type == EventType.CANCELLED:
+                    run.status = RunStatus.CANCELLED
+                elif event.type == EventType.ERROR and not _is_recoverable_output_error(event):
+                    run.status = RunStatus.FAILED
+                run._push(event)
 
             async def _body() -> None:
                 try:
@@ -142,11 +143,10 @@ class RunManager:
                 except Exception as exc:
                     logger.exception("run %s failed", run.run_id)
                     run.status = RunStatus.FAILED
-                    # The orchestrator usually emitted the ERROR itself; don't duplicate.
                     if not (run.log and run.log[-1].type == EventType.ERROR):
                         run._push(ProgressEvent(type=EventType.ERROR, message=str(exc)))
                 finally:
-                    self._pump()  # free the slot for the next queued run
+                    self._pump()
 
             run.task = asyncio.get_running_loop().create_task(_body())
 
@@ -158,31 +158,26 @@ class RunManager:
 
     def _pump(self) -> None:
         """Start the next queued run if the execution slot is free."""
-        if any(r.status in _BUSY for r in self._runs.values()):
+        if any(run.status in _BUSY for run in self._runs.values()):
             return
         while self._queue:
             run_id = self._queue.popleft()
             run = self._runs.get(run_id)
             launch = self._launchers.pop(run_id, None)
             if run is None or run.status != RunStatus.QUEUED or launch is None:
-                continue  # cancelled while waiting
+                continue
             launch()
             return
 
     def attach(self, project_id: str) -> Run | None:
-        """Most recent still-relevant run (running or paused) for a project.
-
-        A completed run supersedes any earlier paused run of the same project
-        (the pause point has been passed); a failed/cancelled one does not —
-        the paused run is still the point to resume from.
-        """
+        """Return the most recent still-relevant running or paused run."""
         best: Run | None = None
-        for r in self._runs.values():  # dict preserves start order
-            if r.project_id != project_id:
+        for run in self._runs.values():
+            if run.project_id != project_id:
                 continue
-            if r.status in _ACTIVE:
-                best = r
-            elif r.status == RunStatus.COMPLETED:
+            if run.status in _ACTIVE:
+                best = run
+            elif run.status == RunStatus.COMPLETED:
                 best = None
         return best
 
@@ -190,12 +185,11 @@ class RunManager:
         return self._runs.get(run_id)
 
     def cancel(self, run_id: str) -> bool:
-        """Request cancellation. Returns False if the run is unknown or finished."""
+        """Request cancellation. Returns False if the run is unknown or terminal."""
         run = self._runs.get(run_id)
         if run is None:
             return False
         if run.status == RunStatus.QUEUED:
-            # Still waiting in line — drop it outright (pump skips it).
             run.status = RunStatus.CANCELLED
             run._push(ProgressEvent(type=EventType.CANCELLED, message="Run cancelled."))
             self._pump()
@@ -203,76 +197,69 @@ class RunManager:
         if run.status not in _ACTIVE:
             return False
         if run.status == RunStatus.PAUSED:
-            # Its coroutine already returned; mark it cancelled directly.
             run.status = RunStatus.CANCELLED
             run._push(ProgressEvent(type=EventType.CANCELLED, message="Run cancelled."))
             return True
-        run.cancel_event.set()  # orchestrator observes this at the next boundary
+        run.cancel_event.set()
         return True
 
     def cancel_project(self, project_id: str) -> bool:
         run = self.attach(project_id)
         if run is None:
-            # A queued run is not attachable but still cancellable.
             run = next(
-                (r for r in self._runs.values()
-                 if r.project_id == project_id and r.status == RunStatus.QUEUED),
+                (
+                    candidate
+                    for candidate in self._runs.values()
+                    if candidate.project_id == project_id and candidate.status == RunStatus.QUEUED
+                ),
                 None,
             )
         return self.cancel(run.run_id) if run else False
 
     def list_runs(self) -> list[dict]:
         """Newest first, for the UI's queue/runs view."""
-        return [self._run_dict(r) for r in reversed(list(self._runs.values()))]
+        return [self._run_dict(run) for run in reversed(list(self._runs.values()))]
 
     def queue_state(self) -> dict:
-        """The batch queue for the UI (D1): the active run + waiting runs."""
-        active = next((r for r in self._runs.values() if r.status in _BUSY), None)
+        """The local batch queue: one active heavy run plus waiting runs."""
+        active = next((run for run in self._runs.values() if run.status in _BUSY), None)
         queued = [
-            self._runs[rid] for rid in self._queue
-            if rid in self._runs and self._runs[rid].status == RunStatus.QUEUED
+            self._runs[run_id]
+            for run_id in self._queue
+            if run_id in self._runs and self._runs[run_id].status == RunStatus.QUEUED
         ]
         return {
             "active": self._run_dict(active) if active else None,
-            "queued": [self._run_dict(r) for r in queued],
+            "queued": [self._run_dict(run) for run in queued],
         }
 
     @staticmethod
-    def _run_dict(r: Run) -> dict:
-        return {"run_id": r.run_id, "project_id": r.project_id, "status": r.status.value}
-
-    # --- streaming -----------------------------------------------------------
+    def _run_dict(run: Run) -> dict:
+        return {"run_id": run.run_id, "project_id": run.project_id, "status": run.status.value}
 
     async def events(self, run: Run) -> AsyncIterator[ProgressEvent]:
-        """Replay the run's log, then live events, until the stream ends.
-
-        Replay + subscribe happen with no await in between, so within the event
-        loop they are atomic: no event is missed or seen twice.
-        """
-        q: asyncio.Queue = asyncio.Queue()
-        for ev in run.log:
-            q.put_nowait(ev)
-        run._subscribers.add(q)
+        """Replay the run log, then stream live events until a run-level boundary."""
+        queue: asyncio.Queue = asyncio.Queue()
+        for event in run.log:
+            queue.put_nowait(event)
+        run._subscribers.add(queue)
         try:
             while True:
-                ev = await q.get()
-                yield ev
-                if ev.type in _STREAM_END:
+                event = await queue.get()
+                yield event
+                if _is_stream_end(event):
                     return
-                # Belt-and-braces for terminal states that emitted no end event.
-                if run.status not in _ACTIVE and run.status != RunStatus.QUEUED and q.empty():
+                if run.status not in _ACTIVE and run.status != RunStatus.QUEUED and queue.empty():
                     return
         finally:
-            run._subscribers.discard(q)
-
-    # --- housekeeping ----------------------------------------------------------
+            run._subscribers.discard(queue)
 
     def _gc(self) -> None:
         """Keep the registry bounded: drop oldest terminal runs beyond 200."""
         if len(self._runs) <= 200:
             return
-        for run_id, r in list(self._runs.items()):
+        for run_id, run in list(self._runs.items()):
             if len(self._runs) <= 200:
                 break
-            if r.status not in _ACTIVE and r.status not in _BUSY and r.status != RunStatus.QUEUED:
+            if run.status not in _ACTIVE and run.status not in _BUSY and run.status != RunStatus.QUEUED:
                 del self._runs[run_id]
