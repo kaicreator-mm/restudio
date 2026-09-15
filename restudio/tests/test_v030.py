@@ -76,6 +76,13 @@ def test_localized_video_harness_rejects_audio_source():
         )
 
 
+def test_audio_source_does_not_offer_executable_localized_video():
+    session = new_session("p1", SourceKind.AUDIO)
+    proposal = next(item for item in session.proposals if item.target_type == "localized_video")
+    assert proposal.available is False
+    assert "video source" in (proposal.unavailable_reason or "")
+
+
 def test_visual_summary_is_explicitly_unavailable_in_v030():
     session = new_session("p1", SourceKind.VIDEO)
     proposal = next(item for item in session.proposals if item.target_type == "visual_summary")
@@ -208,12 +215,16 @@ def _accepted_spec() -> TargetXSpecification:
     )
 
 
+def _project(status: str, *, config: str = "{}") -> dict:
+    return {"id": "p1", "status": status, "config": config}
+
+
 def test_evidence_allows_optional_failure_when_required_output_passed(tmp_path):
     subtitle = tmp_path / "subtitle.srt"
     subtitle.write_text("1\n00:00:00,000 --> 00:00:01,000\ntext\n", encoding="utf-8")
 
     package = build_evidence_package(
-        project={"id": "p1", "status": "partially_completed"},
+        project=_project("partially_completed"),
         spec=_accepted_spec(),
         plan=_plan(["subtitle"]),
         open_reviews=[],
@@ -232,7 +243,7 @@ def test_evidence_rejects_missing_required_output_even_if_project_says_completed
     subtitle.write_text("subtitle", encoding="utf-8")
 
     package = build_evidence_package(
-        project={"id": "p1", "status": "completed"},
+        project=_project("completed"),
         spec=_accepted_spec(),
         plan=_plan(["subtitle", "dubbed_video"]),
         open_reviews=[],
@@ -253,7 +264,7 @@ def test_evidence_rejects_plan_that_does_not_match_latest_target_spec(tmp_path):
     mismatched_spec = _accepted_spec().model_copy(update={"id": "spec_other"})
 
     package = build_evidence_package(
-        project={"id": "p1", "status": "completed"},
+        project=_project("completed"),
         spec=mismatched_spec,
         plan=_plan(["subtitle"]),
         open_reviews=[],
@@ -263,3 +274,20 @@ def test_evidence_rejects_plan_that_does_not_match_latest_target_spec(tmp_path):
 
     assert package.accepted is False
     assert "plan_matches_target_spec" in package.acceptance_failures
+
+
+def test_evidence_rejects_advanced_pipeline_drift_from_plan(tmp_path):
+    subtitle = tmp_path / "subtitle.srt"
+    subtitle.write_text("subtitle", encoding="utf-8")
+
+    package = build_evidence_package(
+        project=_project("completed", config='{"advanced": true}'),
+        spec=_accepted_spec(),
+        plan=_plan(["subtitle"]),
+        open_reviews=[],
+        artifacts={"subtitle": {"path": str(subtitle)}},
+        output_results={"subtitle": {"status": "succeeded"}},
+    )
+
+    assert package.accepted is False
+    assert "pipeline_matches_production_plan" in package.acceptance_failures
