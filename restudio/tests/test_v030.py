@@ -18,6 +18,7 @@ from restudio.contracts.vnext import (
     TargetXSpecification,
 )
 from restudio.pipeline.orchestrator import _quality_review_required
+from restudio.providers import registry
 from restudio.vnext.evidence import build_evidence_package
 from restudio.vnext.harness import choose_harness, compile_plan
 from restudio.vnext.target_design import make_spec, new_session, refresh_session
@@ -27,6 +28,7 @@ from tests.conftest import make_config
 def test_technical_localization_is_strong_candidate_with_exception_gate():
     harness = choose_harness("localized_video")
     assert harness.maturity == HarnessMaturity.STRONG_CANDIDATE
+    assert harness.source_kinds == [SourceKind.VIDEO]
     assert {item.format for item in harness.output_requirements if item.required} == {
         "subtitle",
         "dubbed_video",
@@ -50,6 +52,28 @@ def test_technical_localization_is_strong_candidate_with_exception_gate():
     assert quality_gate.provider == "quality_judge"
     assert quality_gate.review_if_quality_below == 3.5
     assert plan.required_outputs == ["subtitle", "dubbed_video"]
+
+    providers = {output.format: output.provider for output in config.t2x}
+    assert providers == {"subtitle": "subtitle", "dubbed_video": "cosyvoice2"}
+    for provider_id in providers.values():
+        assert provider_id is not None
+        registry.get_t2x(provider_id)
+
+
+def test_localized_video_harness_rejects_audio_source():
+    spec = TargetXSpecification(
+        id="spec_audio",
+        project_id="p1",
+        target_type="localized_video",
+        target_language="my-MM",
+        accepted=True,
+    )
+    with pytest.raises(ValueError, match="does not support source kind audio"):
+        compile_plan(
+            project_id="p1",
+            input_spec=InputSpec(type=SourceKind.AUDIO, path="/tmp/source.wav"),
+            spec=spec,
+        )
 
 
 def test_visual_summary_is_explicitly_unavailable_in_v030():
