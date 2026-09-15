@@ -20,7 +20,7 @@ from restudio.contracts.vnext import (
 from restudio.pipeline.orchestrator import _quality_review_required
 from restudio.vnext.evidence import build_evidence_package
 from restudio.vnext.harness import choose_harness, compile_plan
-from restudio.vnext.target_design import make_spec, new_session
+from restudio.vnext.target_design import make_spec, new_session, refresh_session
 from tests.conftest import make_config
 
 
@@ -67,6 +67,17 @@ def test_localized_video_requires_explicit_language_confirmation():
     proposal = next(item for item in session.proposals if item.target_type == "localized_video")
     with pytest.raises(ValueError, match="Target language"):
         make_spec(session, proposal.id)
+
+
+def test_explicit_language_captured_in_chat_survives_target_selection():
+    session = new_session("p1", SourceKind.VIDEO)
+    refresh_session(session, "Please localize this training video to Burmese.")
+    proposal = next(item for item in session.proposals if item.target_type == "localized_video")
+
+    spec = make_spec(session, proposal.id, target_language=None)
+
+    assert spec.target_language == "my-MM"
+    assert "desired_language" in session.intent.confirmed_fields
 
 
 def test_pipeline_rejects_duplicate_execution_identities():
@@ -173,13 +184,16 @@ def _accepted_spec() -> TargetXSpecification:
     )
 
 
-def test_evidence_allows_optional_failure_when_required_output_passed():
+def test_evidence_allows_optional_failure_when_required_output_passed(tmp_path):
+    subtitle = tmp_path / "subtitle.srt"
+    subtitle.write_text("1\n00:00:00,000 --> 00:00:01,000\ntext\n", encoding="utf-8")
+
     package = build_evidence_package(
         project={"id": "p1", "status": "partially_completed"},
         spec=_accepted_spec(),
         plan=_plan(["subtitle"]),
         open_reviews=[],
-        artifacts={"subtitle": {"path": "/tmp/subtitle.srt"}},
+        artifacts={"subtitle": {"path": str(subtitle)}},
         output_results={
             "subtitle": {"status": "succeeded"},
             "optional_preview": {"status": "failed"},
@@ -189,13 +203,16 @@ def test_evidence_allows_optional_failure_when_required_output_passed():
     assert package.acceptance_failures == []
 
 
-def test_evidence_rejects_missing_required_output_even_if_project_says_completed():
+def test_evidence_rejects_missing_required_output_even_if_project_says_completed(tmp_path):
+    subtitle = tmp_path / "subtitle.srt"
+    subtitle.write_text("subtitle", encoding="utf-8")
+
     package = build_evidence_package(
         project={"id": "p1", "status": "completed"},
         spec=_accepted_spec(),
         plan=_plan(["subtitle", "dubbed_video"]),
         open_reviews=[],
-        artifacts={"subtitle": {"path": "/tmp/subtitle.srt"}},
+        artifacts={"subtitle": {"path": str(subtitle)}},
         output_results={
             "subtitle": {"status": "succeeded"},
             "dubbed_video": {"status": "failed"},
@@ -204,3 +221,21 @@ def test_evidence_rejects_missing_required_output_even_if_project_says_completed
     assert package.accepted is False
     assert "required_outputs_succeeded" in package.acceptance_failures
     assert "required_artifacts_present" in package.acceptance_failures
+
+
+def test_evidence_rejects_plan_that_does_not_match_latest_target_spec(tmp_path):
+    subtitle = tmp_path / "subtitle.srt"
+    subtitle.write_text("subtitle", encoding="utf-8")
+    mismatched_spec = _accepted_spec().model_copy(update={"id": "spec_other"})
+
+    package = build_evidence_package(
+        project={"id": "p1", "status": "completed"},
+        spec=mismatched_spec,
+        plan=_plan(["subtitle"]),
+        open_reviews=[],
+        artifacts={"subtitle": {"path": str(subtitle)}},
+        output_results={"subtitle": {"status": "succeeded"}},
+    )
+
+    assert package.accepted is False
+    assert "plan_matches_target_spec" in package.acceptance_failures
