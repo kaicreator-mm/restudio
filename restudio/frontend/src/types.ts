@@ -35,6 +35,7 @@ export interface T2TNodeConfig {
   provider: string
   prompt?: string | null
   review: boolean
+  review_if_quality_below?: number | null
   fork_to?: string[] | null
   merge_from?: string[] | null
   params: Record<string, any>
@@ -82,10 +83,6 @@ export interface GlossaryTemplate {
   updated_at: string
 }
 
-// -----------------------------------------------------------------------
-// WebSocket events (from pipeline/events.py)
-// -----------------------------------------------------------------------
-
 export interface ProgressEvent {
   type: 'stage_start' | 'stage_done' | 'progress' | 'paused'
     | 'review_required' | 'output_ready' | 'done' | 'error' | 'cancelled'
@@ -98,10 +95,6 @@ export interface ProgressEvent {
   status?: string
   data?: { artifact?: string } & Record<string, any>
 }
-
-// -----------------------------------------------------------------------
-// REST response types
-// -----------------------------------------------------------------------
 
 export interface ProjectMeta {
   id: string
@@ -151,10 +144,6 @@ export interface GlossaryTerm {
   target: string
   updated_at?: string
 }
-
-// -----------------------------------------------------------------------
-// Request body types
-// -----------------------------------------------------------------------
 
 export interface CreateProjectBody {
   project_id: string
@@ -207,12 +196,9 @@ export interface WSStartMessage {
 }
 
 export interface WSAttachMessage {
-  attach: string  // project_id whose active/paused run to subscribe to
+  attach: string
 }
 
-// -----------------------------------------------------------------------
-// vNext product-level types
-// -----------------------------------------------------------------------
 export interface HumanIntent {
   purpose?: string | null
   audience?: string | null
@@ -230,9 +216,12 @@ export interface TargetXProposal {
   title: string
   rationale: string
   score: number
+  ranking_basis: 'heuristic_priority'
   expected_value?: string | null
   estimated_effort: 'low' | 'medium' | 'high'
   required_confirmations: string[]
+  available: boolean
+  unavailable_reason?: string | null
 }
 
 export interface TargetDesignSession {
@@ -255,13 +244,25 @@ export interface TargetSelectionResult {
   pipeline: PipelineConfig
 }
 
+export interface OutputResult {
+  status: 'succeeded' | 'failed' | string
+  provider?: string
+  artifact?: string | null
+  error_type?: string | null
+  error?: string | null
+  updated_at?: string
+}
+
 export interface EvidencePackage {
   project_id: string
   accepted: boolean
   status: string
   checks: Record<string, boolean>
   review_open_count: number
+  required_outputs: string[]
+  output_results: Record<string, OutputResult>
   artifacts: Record<string, any>
+  acceptance_failures: string[]
   provenance: Record<string, any>[]
   generated_at: string
 }
