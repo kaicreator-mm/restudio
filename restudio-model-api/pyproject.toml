@@ -1,7 +1,7 @@
 [project]
 name = "restudio-model-api"
-version = "0.2.0"
-description = "FastAPI wrappers for restudio heavy models (ASR/Align/TTS/...) on local GPU"
+version = "0.3.0"
+description = "Optional local GPU/model runtime for Restudio ASR, alignment, TTS and media compatibility/fallback execution"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [{name = "restudio"}]
@@ -57,6 +57,7 @@ where = ["src"]
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
