@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse
 from restudio.api import glossary, pipeline_templates, projects, runs, voices, vnext
 from restudio.config import settings
 from restudio.contracts.pipeline import PipelineConfig
+from restudio.deps import projects as project_store
 from restudio.deps import run_manager
 from restudio.pipeline.events import Stage
 
@@ -62,7 +63,9 @@ async def ws_run(ws: WebSocket) -> None:
       — or —
       { "attach": "<project_id>" }
 
-    Disconnecting does not cancel the run.
+    Disconnecting does not cancel the run. Starting a run persists the exact
+    execution config so Evidence can detect Advanced-mode drift from a compiled
+    ProductionPlan instead of crediting a different pipeline to that plan.
     """
     await ws.accept()
     try:
@@ -80,6 +83,7 @@ async def ws_run(ws: WebSocket) -> None:
             start_stage = Stage(message["start_stage"]) if message.get("start_stage") else None
             resume = bool(message.get("resume_past_pause", False))
             try:
+                project_store.save_config(config.project_id, config)
                 run = run_manager.start(
                     config,
                     start_stage=start_stage,
