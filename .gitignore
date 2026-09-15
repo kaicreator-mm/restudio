@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# IDEs
+.vscode/
+.idea/
+
+# Project data
+data/
+outputs/
+*.db
+
+# Build artifacts
+dist/
+build/
+
+# CodeGraph index
+.codegraph/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Misc
+*.log
+.caludeignore
+
+# Root audit/npm residue only; keep restudio/frontend/package-lock.json for reproducible CI
+/package-lock.json
+
+# Local runtime/review artifacts
+_review_meta/
+restudio/data/*
+!restudio/data/.gitkeep

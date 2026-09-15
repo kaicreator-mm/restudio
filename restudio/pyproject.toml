@@ -1,0 +1,41 @@
+[project]
+name = "restudio"
+version = "0.2.0"
+description = "Local-first multilingual content re-generation workstation (X2T -> T2T -> T2X)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "python-multipart>=0.0.9",
+    "openai>=1.30",            # OpenAI-compatible client for LLM T2T + blog T2X
+    "websockets>=12.0",
+]
+
+[project.optional-dependencies]
+# Heavy model deps are OPTIONAL so the spine stays installable and tests run on mocks.
+# Install per stage as you implement real providers:
+#   pip install -e ".[asr]"  /  ".[sep]"  /  ".[tts]"  /  ".[diar]"  /  ".[align]"
+asr   = ["faster-whisper>=1.0"]
+sep   = ["demucs>=4.0"]
+diar  = ["pyannote.audio>=3.1"]
+align = ["pyrubberband>=0.3"]
+# tts (CosyVoice2 / F5-TTS) is usually installed from source; see docs/ARCHITECTURE.md.
+dev   = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.4", "httpx>=0.27"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+src = ["src", "tests"]

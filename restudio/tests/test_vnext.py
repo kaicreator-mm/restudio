@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import pytest
+
+from restudio.contracts.pipeline import InputSpec, T2TNodeConfig
+from restudio.contracts.segment import Segment, SourceKind, Transcript
+from restudio.contracts.vnext import ContentIR, HumanIntent, TargetXSpecification
+from restudio.pipeline.events import EventType
+from restudio.projects.store import ProjectStore, validate_safe_id
+from restudio.vnext.harness import choose_harness, compile_plan, list_harnesses
+from restudio.vnext.target_design import new_session, proposals_for, update_intent_from_chat
+from tests.conftest import make_config
+
+
+def test_content_ir_roundtrip_is_lossless():
+    src = Transcript(
+        source_kind=SourceKind.VIDEO,
+        segments=[Segment(id="s1", text="hello", start_ms=0, end_ms=1000, meta={"x": 1})],
+        meta={"course": "demo"},
+    )
+    assert ContentIR.from_transcript(src).to_transcript() == src
+
+
+def test_target_design_does_not_infer_language_from_myanmar_audience():
+    intent = update_intent_from_chat(HumanIntent(), "给缅甸维修技师培训用")
+    assert intent.purpose == "training"
+    assert intent.audience == "technician"
+    assert intent.desired_language is None
+
+
+def test_target_design_accepts_explicit_language():
+    intent = update_intent_from_chat(HumanIntent(), "做成缅语培训版本")
+    assert intent.desired_language == "my-MM"
+
+
+def test_harness_catalog_has_initial_strong_candidates():
+    targets = {h.target_type for h in list_harnesses()}
+    assert {"localized_video", "training_notes", "workshop_checklist", "article", "visual_summary"} <= targets
+
+
+def test_harness_compiles_to_fixed_pipeline():
+    spec = TargetXSpecification(
+        id="spec_1", project_id="p1", target_type="localized_video", target_language="my-MM"
+    )
+    plan, cfg = compile_plan(
+        project_id="p1",
+        input_spec=InputSpec(type=SourceKind.VIDEO, path="/tmp/a.mp4"),
+        spec=spec,
+        harness=choose_harness("localized_video"),
+    )
+    assert cfg.x2t.provider
+    assert cfg.t2t
+    assert cfg.t2x
+    assert plan.pipeline_config["project_id"] == "p1"
+    assert all(n.params.get("target_lang") == "my-MM" for n in cfg.t2t)
+
+
+def test_safe_project_id_rejects_path_traversal(tmp_path):
+    store = ProjectStore(root=tmp_path)
+    with pytest.raises(ValueError):
+        store.workdir("../escape")
+    with pytest.raises(ValueError):
+        validate_safe_id("a/b")
+
+
+@pytest.mark.asyncio
+async def test_t2t_review_persists_output_and_resume_skips_review_node(orch, stores, collector):
+    projects, _ = stores
+    projects.create("review_resume", "demo")
+    cfg = make_config("review_resume", pause=False)
+    cfg.t2t = [
+        T2TNodeConfig(id="review_me", provider="mock", review=True, params={}),
+        T2TNodeConfig(id="after_review", provider="mock", params={}),
+    ]
+
+    await orch.run(cfg, collector)
+    assert projects.has_stage("review_resume", "t2t")
+    checkpoint = projects.load_checkpoint("review_resume", "t2t_review")
+    assert checkpoint and checkpoint["node_id"] == "review_me"
+    assert checkpoint["next_index"] == 1
+    assert any(e.type == EventType.REVIEW_REQUIRED for e in collector.events)
+
+    collector.events.clear()
+    await orch.run(cfg, collector, resume_past_pause=True)
+    assert any(e.type == EventType.DONE for e in collector.events)
+    assert not any(e.type == EventType.REVIEW_REQUIRED for e in collector.events)
+    assert projects.load_checkpoint("review_resume", "t2t_review") is None
+
+
+def test_session_proposals_are_ranked_for_training():
+    s = new_session("p1", SourceKind.VIDEO)
+    s.intent = update_intent_from_chat(s.intent, "training for technicians in workshop")
+    ps = proposals_for(s.intent, SourceKind.VIDEO)
+    assert ps[0].target_type in {"training_notes", "workshop_checklist"}

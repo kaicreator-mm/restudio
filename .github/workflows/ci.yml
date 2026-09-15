@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  restudio:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: restudio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e '.[dev]'
+      - run: ruff check src tests
+      - run: python -m compileall -q src
+      - run: pytest -q
+
+  model-api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: restudio-model-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e . pytest pytest-asyncio ruff
+      - run: ruff check src tests
+      - run: python -m compileall -q src
+      - run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: restudio/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: restudio/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject secrets and runtime artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -f restudio/.env
+          test ! -d node_modules
+          ! find . -type f \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -print -quit | grep -q .
+          ! grep -RIlE --exclude-dir=.git --exclude='*.example' '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|sk-[A-Za-z0-9]{20,})' . | grep -q .
