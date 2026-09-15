@@ -84,7 +84,7 @@ def update_intent_from_chat(intent: HumanIntent, message: str) -> HumanIntent:
     """Conservative structured extraction from a user message.
 
     Purpose/audience/context cues may be inferred as working state, but target
-    language is extracted only from an explicit language request.  Audience
+    language is extracted only from an explicit language request. Audience
     nationality is never treated as a language choice.
     """
     out = intent.model_copy(deep=True)
@@ -182,7 +182,8 @@ def make_spec(session: TargetDesignSession, proposal_id: str, **overrides) -> Ta
     if not proposal.available:
         raise ValueError(proposal.unavailable_reason or f"Target {proposal.target_type!r} is not executable")
 
-    target_language = overrides.pop("target_language", session.intent.desired_language)
+    requested_language = overrides.pop("target_language", None)
+    target_language = requested_language or session.intent.desired_language
     if "target_language" in proposal.required_confirmations and not target_language:
         raise ValueError("Target language must be explicitly confirmed for localized video")
 
