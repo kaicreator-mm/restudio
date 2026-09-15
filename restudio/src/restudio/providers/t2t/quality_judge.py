@@ -9,6 +9,10 @@ Results land in ``Segment.meta["quality_score"]`` (dict with the three scores
 plus ``overall``) and ``Segment.meta["quality_issues"]`` so the proofreading UI
 can badge them and sort lowest-first. Place this node AFTER the translate node
 in the T2T chain; re-running it simply refreshes the scores.
+
+For review-by-exception, missing/invalid model scores must fail closed: the node
+writes an explicit 0-score sentinel rather than silently leaving the segment
+unscored. The downstream review gate therefore routes the segment to a human.
 """
 
 from __future__ import annotations
@@ -81,8 +85,6 @@ class QualityJudgeT2T:
 
             parts = [self._base_prompt(prompt)]
             if glossary_terms:
-                # Match both the translation (targets appear there) and the
-                # stashed source text (source terms appear there).
                 chunk_text = "\n".join(
                     s.text + "\n" + str(s.meta.get("source_text", "")) for s in chunk
                 )
@@ -110,33 +112,51 @@ class QualityJudgeT2T:
             items = repair_json_array(
                 adapter.chat(system=system, user=user, model=model, temperature=temperature)
             )
-            for it in items:
-                if isinstance(it, dict) and "id" in it:
-                    scores_by_id[it["id"]] = it
+            for item in items:
+                if isinstance(item, dict) and "id" in item:
+                    scores_by_id[item["id"]] = item
 
         on_progress("quality judge: writing scores", 0.95)
 
         out = transcript.model_copy(deep=True)
-        for s in out.segments:
-            item = scores_by_id.get(s.id)
+        for segment in out.segments:
+            item = scores_by_id.get(segment.id)
             if item is None:
-                continue  # graceful skip: never fail the pipeline over a missing score
+                self._mark_unscored(segment, "quality judge omitted this segment")
+                continue
+
             scores: dict[str, float] = {}
             for key in _SCORE_KEYS:
-                v = item.get(key)
-                if isinstance(v, (int, float)) and not isinstance(v, bool):
-                    scores[key] = max(0.0, min(5.0, float(v)))
-            if not scores:
+                value = item.get(key)
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    scores[key] = max(0.0, min(5.0, float(value)))
+            if len(scores) != len(_SCORE_KEYS):
+                self._mark_unscored(segment, "quality judge returned incomplete scores")
                 continue
+
             scores["overall"] = round(sum(scores.values()) / len(scores), 1)
-            s.meta["quality_score"] = scores
+            segment.meta["quality_score"] = scores
+            segment.meta.pop("quality_score_incomplete", None)
             issues = item.get("issues")
             if isinstance(issues, list):
-                s.meta["quality_issues"] = [str(i) for i in issues][:10]
+                segment.meta["quality_issues"] = [str(issue) for issue in issues][:10]
+            else:
+                segment.meta["quality_issues"] = []
             # NOTE: the text itself is NEVER touched — judging, not rewriting.
 
         on_progress("quality judge: done", 1.0)
         return out
+
+    @staticmethod
+    def _mark_unscored(segment, reason: str) -> None:
+        segment.meta["quality_score"] = {
+            "fidelity": 0.0,
+            "fluency": 0.0,
+            "term_consistency": 0.0,
+            "overall": 0.0,
+        }
+        segment.meta["quality_score_incomplete"] = True
+        segment.meta["quality_issues"] = [reason]
 
     @staticmethod
     def _base_prompt(prompt: str | None) -> str:
