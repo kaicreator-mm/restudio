@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from restudio.contracts.vnext import (
     EvidencePackage,
     ProductionPlan,
@@ -8,6 +10,13 @@ from restudio.contracts.vnext import (
 )
 
 _TERMINAL_EXECUTION_STATUSES = {"completed", "partially_completed"}
+
+
+def _artifact_is_present(info: dict | None) -> bool:
+    if not isinstance(info, dict):
+        return False
+    path = info.get("path")
+    return isinstance(path, str) and bool(path) and Path(path).is_file()
 
 
 def build_evidence_package(
@@ -23,7 +32,7 @@ def build_evidence_package(
 
     Completion is intentionally stricter than the runtime's terminal status:
     every required output in the compiled ProductionPlan must have succeeded in
-    the current T2X run and have a current indexed artifact. Optional-output
+    the current T2X run and resolve to a current indexed file. Optional-output
     failures may leave a run ``partially_completed`` without invalidating a
     target whose required outputs all passed.
     """
@@ -33,12 +42,13 @@ def build_evidence_package(
     checks = {
         "production_plan_present": plan is not None,
         "target_spec_accepted": bool(spec and spec.accepted),
+        "plan_matches_target_spec": bool(plan and spec and plan.target_spec_id == spec.id),
         "execution_terminal": status in _TERMINAL_EXECUTION_STATUSES,
         "required_outputs_declared": bool(required_outputs),
         "required_outputs_succeeded": bool(required_outputs)
         and all(output_results.get(name, {}).get("status") == "succeeded" for name in required_outputs),
         "required_artifacts_present": bool(required_outputs)
-        and all(bool(artifacts.get(name, {}).get("path")) for name in required_outputs),
+        and all(_artifact_is_present(artifacts.get(name)) for name in required_outputs),
         "no_open_reviews": not open_reviews,
     }
 
