@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from restudio.contracts.vnext import (
@@ -19,6 +20,19 @@ def _artifact_is_present(info: dict | None) -> bool:
     return isinstance(path, str) and bool(path) and Path(path).is_file()
 
 
+def _pipeline_matches_plan(project: dict, plan: ProductionPlan | None) -> bool:
+    if plan is None:
+        return False
+    raw = project.get("config")
+    if raw is None:
+        return False
+    try:
+        current = json.loads(raw) if isinstance(raw, str) else raw
+    except (json.JSONDecodeError, TypeError):
+        return False
+    return current == plan.pipeline_config
+
+
 def build_evidence_package(
     *,
     project: dict,
@@ -31,10 +45,11 @@ def build_evidence_package(
     """Evaluate product acceptance from durable current-run facts.
 
     Completion is intentionally stricter than the runtime's terminal status:
-    every required output in the compiled ProductionPlan must have succeeded in
-    the current T2X run and resolve to a current indexed file. Optional-output
-    failures may leave a run ``partially_completed`` without invalidating a
-    target whose required outputs all passed.
+    the current execution config must match the compiled ProductionPlan and every
+    required output must have succeeded in the current T2X run and resolve to a
+    current indexed file. Optional-output failures may leave a run
+    ``partially_completed`` without invalidating a target whose required outputs
+    all passed.
     """
     status = str(project.get("status", "created"))
     required_outputs = plan.required_outputs if plan else []
@@ -43,6 +58,7 @@ def build_evidence_package(
         "production_plan_present": plan is not None,
         "target_spec_accepted": bool(spec and spec.accepted),
         "plan_matches_target_spec": bool(plan and spec and plan.target_spec_id == spec.id),
+        "pipeline_matches_production_plan": _pipeline_matches_plan(project, plan),
         "execution_terminal": status in _TERMINAL_EXECUTION_STATUSES,
         "required_outputs_declared": bool(required_outputs),
         "required_outputs_succeeded": bool(required_outputs)
