@@ -129,7 +129,13 @@ def proposals_for(intent: HumanIntent, source_kind: SourceKind) -> list[TargetXP
             score += 0.15
         if target_type == "article" and source_kind in {SourceKind.VIDEO, SourceKind.AUDIO}:
             score += 0.10
-        if not target.get("available", True):
+
+        available = bool(target.get("available", True))
+        unavailable_reason = target.get("unavailable_reason")
+        if target_type == "localized_video" and source_kind != SourceKind.VIDEO:
+            available = False
+            unavailable_reason = "The current dubbed-video renderer requires a video source."
+        if not available:
             score = min(score, 0.35)
 
         required: list[str] = []
@@ -146,8 +152,8 @@ def proposals_for(intent: HumanIntent, source_kind: SourceKind) -> list[TargetXP
                 expected_value=str(target["expected_value"]),
                 estimated_effort=target["effort"],
                 required_confirmations=required,
-                available=bool(target.get("available", True)),
-                unavailable_reason=target.get("unavailable_reason"),
+                available=available,
+                unavailable_reason=unavailable_reason,
             )
         )
     return sorted(proposals, key=lambda proposal: (proposal.available, proposal.score), reverse=True)
