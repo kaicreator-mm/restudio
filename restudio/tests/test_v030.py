@@ -46,12 +46,15 @@ def test_technical_localization_is_strong_candidate_with_exception_gate():
         input_spec=InputSpec(type=SourceKind.VIDEO, path="/tmp/source.mp4"),
         spec=spec,
         harness=harness,
+        glossary_id="technical_terms",
     )
 
     quality_gate = next(node for node in config.t2t if node.id == "quality_gate")
     assert quality_gate.provider == "quality_judge"
     assert quality_gate.review_if_quality_below == 3.5
     assert plan.required_outputs == ["subtitle", "dubbed_video"]
+    assert config.glossary_id == "technical_terms"
+    assert plan.pipeline_config["glossary_id"] == "technical_terms"
 
     providers = {output.format: output.provider for output in config.t2x}
     assert providers == {"subtitle": "subtitle", "dubbed_video": "cosyvoice2"}
