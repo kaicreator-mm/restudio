@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse
 from restudio.api import glossary, pipeline_templates, projects, runs, voices, vnext
 from restudio.config import settings
 from restudio.contracts.pipeline import PipelineConfig
+from restudio.contracts.segment import Transcript
 from restudio.contracts.vnext import ReviewStatus
 from restudio.deps import projects as project_store
 from restudio.deps import run_manager, vnext_store
@@ -67,6 +68,27 @@ def _blocking_review_ids(project_id: str) -> list[str]:
     ]
 
 
+def _refresh_review_checkpoint_variants(project_id: str) -> None:
+    """Carry the latest human-edited T2T state into the resume checkpoint.
+
+    Review pauses persist both ``stage_t2t`` and a cursor checkpoint. The stage
+    file is the editable review surface, so it must win over the checkpoint's
+    original snapshot when the user resumes after making corrections.
+    """
+    checkpoint = project_store.load_checkpoint(project_id, "t2t_review")
+    if not checkpoint:
+        return
+    try:
+        variants = project_store.load_stage_variants(project_id, Stage.T2T.value, Transcript)
+    except KeyError:
+        return
+    checkpoint["variants"] = {
+        name: transcript.model_dump(mode="json")
+        for name, transcript in variants.items()
+    }
+    project_store.save_checkpoint(project_id, "t2t_review", checkpoint)
+
+
 @app.websocket("/ws/run")
 async def ws_run(ws: WebSocket) -> None:
     """Start or attach to a run, then stream its events.
@@ -110,6 +132,7 @@ async def ws_run(ws: WebSocket) -> None:
                         }
                     )
                     return
+                _refresh_review_checkpoint_variants(config.project_id)
             try:
                 project_store.save_config(config.project_id, config)
                 run = run_manager.start(
