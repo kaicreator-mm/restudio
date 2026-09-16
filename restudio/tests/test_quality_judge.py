@@ -40,8 +40,8 @@ def test_judge_writes_scores_without_touching_text(mock_get_adapter):
 
 
 @patch("restudio.providers.t2t.quality_judge.get_llm_adapter")
-def test_judge_skips_segments_without_scores(mock_get_adapter):
-    """A missing or malformed score must never fail the pipeline."""
+def test_judge_marks_segments_without_scores_as_incomplete(mock_get_adapter):
+    """Fail closed: a missing score routes to review, never silently passes."""
     mock_get_adapter.return_value = MockLLMAdapter(responses=[json.dumps([
         {"id": "s0", "fidelity": 4, "fluency": 5, "term_consistency": 4, "issues": []},
         {"id": "s1"},  # no scores at all
@@ -50,8 +50,14 @@ def test_judge_skips_segments_without_scores(mock_get_adapter):
     out = QualityJudgeT2T().process(_transcript(), None, {"llm_backend": "mock"}, None, lambda *_: None)
 
     assert "quality_score" in out.segments[0].meta
-    assert "quality_score" not in out.segments[1].meta
-    assert out.segments[1].text == "性能惊人"
+    assert "quality_score_incomplete" not in out.segments[0].meta
+    s1 = out.segments[1]
+    assert s1.meta["quality_score"] == {
+        "fidelity": 0.0, "fluency": 0.0, "term_consistency": 0.0, "overall": 0.0,
+    }
+    assert s1.meta["quality_score_incomplete"] is True
+    assert s1.meta["quality_issues"] == ["quality judge returned incomplete scores"]
+    assert s1.text == "性能惊人"  # text still never altered
 
 
 @patch("restudio.providers.t2t.quality_judge.get_llm_adapter")
@@ -66,8 +72,10 @@ def test_judge_clamps_out_of_range_scores(mock_get_adapter):
     s0 = out.segments[0].meta["quality_score"]
     assert s0["fidelity"] == 5.0
     assert s0["fluency"] == 0.0
-    s1 = out.segments[1].meta["quality_score"]
-    assert s1 == {"term_consistency": 3.0, "overall": 3.0}  # partial scores ok
+    # Partial/malformed scores fail closed too: sentinel + incomplete marker.
+    s1 = out.segments[1]
+    assert s1.meta["quality_score"]["overall"] == 0.0
+    assert s1.meta["quality_score_incomplete"] is True
 
 
 @patch("restudio.providers.t2t.quality_judge.get_llm_adapter")

@@ -5,3 +5,11 @@ from restudio.services.ports import (
     TranslationPort,
     VisualProductionPort,
 )
+
+__all__ = [
+    "AudioProductionPort",
+    "KnowledgePort",
+    "ReasoningPort",
+    "TranslationPort",
+    "VisualProductionPort",
+]
