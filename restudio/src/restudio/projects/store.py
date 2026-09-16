@@ -1,22 +1,15 @@
 """ProjectStore — persistence that makes the pipeline resumable and re-runnable.
 
-Stores: project row (+ last config), per-stage intermediate output (as json files),
-and final artifacts. Stores CURRENT state only, NOT version history (F6 / non-goals).
-
-A stage may now hold multiple Transcript **variants** (e.g. one per target language
-after a T2T fork). Variants are stored in a single container JSON file so resume
-and single-stage rerun keep working transparently.
-
-Implementation note: project metadata, stage results and artifact index are stored as
-plain JSON files under ``{root}/{project_id}/``. SQLite is intentionally NOT used here;
-the glossary continues to use SQLite (see ``glossary/store.py``).
+Project metadata, stage results, current-run output results and artifact index are
+stored under ``{root}/{project_id}/``.  The store records CURRENT execution state;
+versioned product state lives in the vNext metadata store.
 """
 
 from __future__ import annotations
 
 import json
-import sqlite3
 import re
+import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import TypeVar
@@ -38,7 +31,6 @@ def validate_safe_id(value: str, *, label: str = "id") -> str:
 
 
 def _atomic_write_json(path: Path, data: dict) -> None:
-    """Atomic JSON write: write to a temp file then rename into place."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(
@@ -48,8 +40,17 @@ def _atomic_write_json(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
+def _read_json_dict(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _model_to_json(model: BaseModel) -> dict:
-    """Dump a Pydantic model to a plain dict that round-trips safely."""
     return json.loads(model.model_dump_json())
 
 
@@ -59,8 +60,7 @@ def _model_from_json(data: dict, model_cls: type[T]) -> T:
 
 class ProjectStore:
     def __init__(self, conn: sqlite3.Connection | None = None, root: Path | None = None):
-        # ``conn`` is accepted for backward compatibility but ignored; project data is
-        # stored as JSON files. The glossary still uses the connection.
+        # ``conn`` is retained for backward compatibility; project state is file-based.
         _ = conn
         self.root = root or settings.projects_dir
 
@@ -77,6 +77,9 @@ class ProjectStore:
     def _artifacts_path(self, project_id: str) -> Path:
         return self._project_dir(project_id) / "artifacts.json"
 
+    def _output_results_path(self, project_id: str) -> Path:
+        return self._project_dir(project_id) / "output_results.json"
+
     def _run_log_path(self, project_id: str) -> Path:
         return self._project_dir(project_id) / "run_log.json"
 
@@ -92,7 +95,7 @@ class ProjectStore:
 
     # --- projects ---------------------------------------------------------
     def create(self, project_id: str, name: str, config: PipelineConfig | None = None) -> None:
-        self.workdir(project_id)  # ensure dir
+        self.workdir(project_id)
         data = {
             "id": project_id,
             "name": name,
@@ -103,16 +106,14 @@ class ProjectStore:
         _atomic_write_json(self._project_json_path(project_id), data)
 
     def get_project(self, project_id: str) -> dict:
-        """Return project metadata as a plain dict (for status/status APIs)."""
         return self._read_project(project_id)
 
     def delete_project(self, project_id: str) -> None:
-        """Delete a project and all of its on-disk data."""
         import shutil
 
-        d = self._project_dir(project_id)
-        if d.exists():
-            shutil.rmtree(d)
+        directory = self._project_dir(project_id)
+        if directory.exists():
+            shutil.rmtree(directory)
 
     def save_config(self, project_id: str, config: PipelineConfig) -> None:
         data = self._read_project(project_id)
@@ -126,48 +127,46 @@ class ProjectStore:
 
     def get_config(self, project_id: str) -> PipelineConfig | None:
         data = self._read_project(project_id)
-        cfg = data.get("config")
-        if not cfg:
+        config = data.get("config")
+        if not config:
             return None
-        return PipelineConfig.model_validate_json(cfg)
+        return PipelineConfig.model_validate_json(config)
 
     def list_projects(self) -> list[dict]:
-        projects: list[dict] = []
+        items: list[dict] = []
         if not self.root.exists():
-            return projects
-        for d in self.root.iterdir():
-            if not d.is_dir():
+            return items
+        for directory in self.root.iterdir():
+            if not directory.is_dir():
                 continue
-            path = d / "project.json"
+            path = directory / "project.json"
             if not path.exists():
                 continue
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, OSError):
                 continue
-            projects.append(
+            items.append(
                 {
-                    "id": data.get("id", d.name),
-                    "name": data.get("name", d.name),
+                    "id": data.get("id", directory.name),
+                    "name": data.get("name", directory.name),
                     "status": data.get("status", "created"),
                     "created_at": data.get("created_at", ""),
                 }
             )
-        projects.sort(key=lambda p: p.get("created_at", ""), reverse=True)
-        return projects
+        items.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+        return items
 
     def workdir(self, project_id: str) -> str:
-        d = self._project_dir(project_id)
-        d.mkdir(parents=True, exist_ok=True)
-        return str(d)
+        directory = self._project_dir(project_id)
+        directory.mkdir(parents=True, exist_ok=True)
+        return str(directory)
 
-    # --- per-stage intermediate results (resume / single-stage rerun) -----
+    # --- per-stage intermediate results ----------------------------------
     def save_stage(self, project_id: str, stage: str, model: BaseModel) -> None:
-        """Backward-compatible: save a single Transcript as the default variant."""
         self.save_stage_variants(project_id, stage, {"default": model})
 
     def load_stage(self, project_id: str, stage: str, model_cls: type[T]) -> T:
-        """Backward-compatible: load the default/single variant."""
         variants = self.load_stage_variants(project_id, stage, model_cls)
         if "default" in variants:
             return variants["default"]
@@ -184,10 +183,8 @@ class ProjectStore:
         stage: str,
         variants: dict[str, BaseModel],
     ) -> None:
-        """Save a map of named variants (e.g. {'my': Transcript, 'th': Transcript})."""
-        path = self._stage_path(project_id, stage)
         container = {name: _model_to_json(model) for name, model in variants.items()}
-        _atomic_write_json(path, container)
+        _atomic_write_json(self._stage_path(project_id, stage), container)
 
     def load_stage_variants(
         self,
@@ -195,16 +192,13 @@ class ProjectStore:
         stage: str,
         model_cls: type[T],
     ) -> dict[str, T]:
-        """Load a map of named variants. Falls back to treating the file as a single model."""
         path = self._stage_path(project_id, stage)
         if not path.exists():
             raise KeyError(f"No saved '{stage}' result for project {project_id}")
         raw = json.loads(path.read_text(encoding="utf-8"))
 
-        # Backward compatibility: old stage files stored a single model directly.
         if not isinstance(raw, dict) or "segments" in raw or "source_kind" in raw:
             return {"default": _model_from_json(raw, model_cls)}
-
         return {name: _model_from_json(data, model_cls) for name, data in raw.items()}
 
     def has_stage(self, project_id: str, stage: str) -> bool:
@@ -218,20 +212,18 @@ class ProjectStore:
         text: str | None = None,
         meta: dict | None = None,
     ) -> Transcript:
-        """Update a single segment in the default/single stage transcript and persist it."""
         transcript = self.load_stage(project_id, stage, Transcript)
-        for seg in transcript.segments:
-            if seg.id == segment_id:
+        for segment in transcript.segments:
+            if segment.id == segment_id:
                 if text is not None:
-                    seg.text = text
+                    segment.text = text
                 if meta is not None:
-                    seg.meta = {**seg.meta, **meta}
+                    segment.meta = {**segment.meta, **meta}
                 break
         else:
             raise KeyError(f"Segment '{segment_id}' not found in stage '{stage}'")
         self.save_stage(project_id, stage, transcript)
         return transcript
-
 
     # --- durable checkpoints ---------------------------------------------
     def save_checkpoint(self, project_id: str, name: str, data: dict) -> None:
@@ -248,39 +240,77 @@ class ProjectStore:
         if path.exists():
             path.unlink()
 
-    # --- artifacts --------------------------------------------------------
-    def save_artifact(self, project_id: str, fmt: str, path: str) -> None:
+    # --- current T2X results + artifacts ---------------------------------
+    def prepare_output_run(self, project_id: str, formats: list[str]) -> None:
+        """Remove stale evidence for outputs that are about to be re-rendered.
+
+        Physical files are intentionally left in the workdir for diagnostics, but
+        they are removed from the authoritative current artifact/result indexes so
+        a failed re-run can never inherit success from an older execution.
+        """
+        selected = set(formats)
         artifacts_path = self._artifacts_path(project_id)
-        data: dict
-        if artifacts_path.exists():
-            data = json.loads(artifacts_path.read_text(encoding="utf-8"))
-        else:
-            data = {}
-        data[fmt] = {"path": path, "created_at": datetime.now().isoformat()}
+        artifacts = _read_json_dict(artifacts_path)
+        for format in selected:
+            artifacts.pop(format, None)
+        _atomic_write_json(artifacts_path, artifacts)
+
+        results_path = self._output_results_path(project_id)
+        results = _read_json_dict(results_path)
+        for format in selected:
+            results.pop(format, None)
+        _atomic_write_json(results_path, results)
+
+    def save_output_result(
+        self,
+        project_id: str,
+        format: str,
+        *,
+        status: str,
+        provider: str,
+        artifact: str | None = None,
+        error_type: str | None = None,
+        error: str | None = None,
+    ) -> None:
+        path = self._output_results_path(project_id)
+        data = _read_json_dict(path)
+        data[format] = {
+            "status": status,
+            "provider": provider,
+            "artifact": artifact,
+            "error_type": error_type,
+            "error": error,
+            "updated_at": datetime.now().isoformat(),
+        }
+        _atomic_write_json(path, data)
+
+    def list_output_results(self, project_id: str) -> dict[str, dict]:
+        data = _read_json_dict(self._output_results_path(project_id))
+        return {format: info for format, info in data.items() if isinstance(info, dict)}
+
+    def save_artifact(self, project_id: str, format: str, path: str) -> None:
+        artifacts_path = self._artifacts_path(project_id)
+        data = _read_json_dict(artifacts_path)
+        data[format] = {"path": path, "created_at": datetime.now().isoformat()}
         _atomic_write_json(artifacts_path, data)
 
     def list_artifacts(self, project_id: str) -> dict[str, str]:
-        artifacts_path = self._artifacts_path(project_id)
-        if not artifacts_path.exists():
-            return {}
-        data = json.loads(artifacts_path.read_text(encoding="utf-8"))
-        return {fmt: info["path"] for fmt, info in data.items() if isinstance(info, dict)}
+        data = _read_json_dict(self._artifacts_path(project_id))
+        return {
+            format: info["path"]
+            for format, info in data.items()
+            if isinstance(info, dict) and isinstance(info.get("path"), str)
+        }
 
     def list_artifact_meta(self, project_id: str) -> dict[str, dict]:
-        """Return artifact metadata dict: ``{format: {path, created_at}}``."""
-        artifacts_path = self._artifacts_path(project_id)
-        if not artifacts_path.exists():
-            return {}
-        data = json.loads(artifacts_path.read_text(encoding="utf-8"))
-        return {fmt: info for fmt, info in data.items() if isinstance(info, dict)}
+        data = _read_json_dict(self._artifacts_path(project_id))
+        return {format: info for format, info in data.items() if isinstance(info, dict)}
 
     # --- run log ----------------------------------------------------------
     def save_run_log(self, project_id: str, events: list[dict]) -> None:
-        """Persist a snapshot of progress events for diagnostics."""
         _atomic_write_json(self._run_log_path(project_id), {"events": events})
 
     def load_run_log(self, project_id: str) -> list[dict]:
-        """Load the persisted run log, or an empty list if none exists."""
         path = self._run_log_path(project_id)
         if not path.exists():
             return []

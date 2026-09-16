@@ -1,121 +1,110 @@
-"""Pipeline configuration contracts — the single JSON contract between UI and backend.
+"""Pipeline configuration contracts — the compiled execution contract.
 
-DESIGN LOCKS (see CLAUDE.md):
-
-1. FIXED 3 STAGES, SERIAL: x2t -> t2t -> t2x. No DAG, no free wiring.
-2. CHANGE CONFIG, NOT TOPOLOGY: users pick implementation, params, prompt
-   per node. They CANNOT add/remove/rewire stages.
-3. CONFIG FOLLOWS IMPLEMENTATION (not stage): each node carries a free-form
-   `params` dict whose meaningful keys are DECLARED BY THE SELECTED PROVIDER
-   (see interfaces.ParamSpec). `prompt` is just one possible param surfaced
-   to a first-class field because it is common; whether it MATTERS depends on
-   whether the chosen provider is an LLM-class implementation, NOT on which
-   stage it sits in.
-4. STAGE SHAPES DIFFER (do not force symmetry):
-   - x2t : single config object  (multimodal convergence: many sources -> one text)
-   - t2t : ORDERED LIST of nodes  (serial chain; order matters)
-   - t2x : LIST of outputs        (parallel fan-out; independent siblings)
+The product/domain model lives above this module.  The pipeline remains the
+fixed, resumable X2T -> T2T -> T2X execution core; Harnesses compile down into
+these types instead of changing the topology.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from restudio.contracts.segment import SourceKind
 
 
 class InputSpec(BaseModel):
     type: SourceKind
-    path: str = Field(..., description="Local path. MVP is local-first; data never leaves the machine.")
+    path: str = Field(..., description="Local path. Local-first execution remains supported.")
 
 
 class X2TConfig(BaseModel):
-    """Stage 1 — single config. Slot may hold a deterministic ASR or a multimodal LLM."""
+    """Stage 1 — a single source-understanding/convergence implementation."""
 
     enabled: bool = True
-    provider: str = Field(..., description="provider_id, e.g. 'faster_whisper' or 'multimodal_llm' or 'mock'")
-    # Free-form; meaningful keys declared by the provider's param_schema().
-    # e.g. {"separate_bgm": true, "diarization": false, "vad_silence_protect": true}
-    # OR (if provider is an LLM): {"prompt": "...", "temperature": 0.2}
+    provider: str = Field(..., description="Registered X2T provider id.")
     params: dict[str, Any] = Field(default_factory=dict)
 
 
 class T2TNodeConfig(BaseModel):
-    """One node in the T2T chain.
+    """One ordered T2T transform/control node.
 
-    Order in the list IS the execution order. Nodes may declare fork/merge
-    control flow; fork emits multiple Transcript variants, merge collapses
-    named variants back into a single Transcript.
+    ``review`` keeps the legacy unconditional checkpoint.  v0.3 adds
+    ``review_if_quality_below`` for Review-by-Exception after quality-scoring
+    nodes. The threshold uses the provider's 0..5 ``quality_score.overall``
+    convention; when a threshold is configured, missing expected quality scores
+    fail closed and require review rather than silently passing.
     """
 
-    id: str = Field(..., description="Stable node id, e.g. 'scrub' | 'glossary' | 'translate' | 'fork'")
+    id: str = Field(..., description="Stable node id within this pipeline.")
     enabled: bool = True
-    provider: str = Field(..., description="provider_id, e.g. 'llm' or 'mock'; 'control' for fork/merge")
-    # `prompt` surfaced first-class because most t2t nodes are LLM-driven.
-    # Meaningless if provider is not LLM-class.
+    provider: str = Field(..., description="Registered T2T provider id; 'control' for fork/merge.")
     prompt: str | None = None
-    review: bool = Field(
-        False,
-        description="If true, pipeline surfaces this node's output for user confirmation "
-        "before continuing (e.g. glossary extraction -> confirm terms).",
+    review: bool = Field(False, description="Pause unconditionally after this node.")
+    review_if_quality_below: float | None = Field(
+        None,
+        ge=0.0,
+        le=5.0,
+        description=(
+            "Pause when a produced segment quality score is below this threshold; "
+            "missing expected scores fail closed into review."
+        ),
     )
-    # Fork/merge control flow (optional). When present, the orchestrator treats
-    # this node as a control-flow step rather than a text transform.
     fork_to: list[str] | None = Field(
         None,
-        description="If set, replicate the current Transcript into N named variants "
-        "before continuing the chain.",
+        description="Replicate the current Transcript into named variants before continuing.",
     )
     merge_from: list[str] | None = Field(
         None,
-        description="If set, merge the named variants back into one Transcript. "
-        "Each variant's text is stored under meta['text_<variant>'].",
+        description="Merge named variants back into the default Transcript.",
     )
-    # Other knobs (target_lang, duration_constraint, temperature, ...) go here,
-    # declared by the provider. Kept in params to honor config-follows-implementation.
     params: dict[str, Any] = Field(default_factory=dict)
 
 
 class T2XOutputConfig(BaseModel):
-    """One output in the PARALLEL t2x fan-out. Outputs are independent siblings."""
+    """One independent output in the parallel T2X fan-out."""
 
-    format: str = Field(..., description="e.g. 'dubbed_video' | 'bilingual_srt' | 'blog_markdown'")
+    format: str = Field(..., description="Stable output identity, e.g. dubbed_video or subtitle.")
     enabled: bool = True
-    provider: str | None = Field(None, description="provider_id; some formats have a single obvious provider")
-    prompt: str | None = None  # meaningful only for LLM-class outputs (e.g. blog)
-    # Which T2T variant to consume. None means the default/single variant.
-    variant: str | None = Field(None, description="T2T branch to consume, e.g. 'my' | 'th' | 'es'")
-    target_lang: str | None = Field(None, description="Target language hint for TTS/subtitle rendering")
+    provider: str | None = Field(None, description="Registered T2X provider id.")
+    prompt: str | None = None
+    variant: str | None = Field(None, description="T2T branch to consume; None means default/single.")
+    target_lang: str | None = Field(None, description="Target-language hint for the renderer.")
     params: dict[str, Any] = Field(default_factory=dict)
 
 
 class PipelineConfig(BaseModel):
-    """The whole contract. The UI's only job is to assemble this object."""
+    """Low-level execution contract produced by a Harness/compiler or Advanced UI."""
 
     project_id: str
     input: InputSpec
-    glossary_id: str | None = Field(None, description="Injected into the translate node at run time.")
-
+    glossary_id: str | None = Field(None, description="Glossary injected into compatible T2T providers.")
     x2t: X2TConfig
-    t2t: list[T2TNodeConfig] = Field(default_factory=list)   # chain with optional fork/merge
-    pause_after_x2t: bool = Field(True, description="Human-in-the-loop: pause to proofread the transcript.")
-    t2x: list[T2XOutputConfig] = Field(default_factory=list)  # parallel fan-out
+    t2t: list[T2TNodeConfig] = Field(default_factory=list)
+    pause_after_x2t: bool = Field(True, description="Pause after source understanding for proofreading.")
+    t2x: list[T2XOutputConfig] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _stable_execution_identities(self) -> "PipelineConfig":
+        node_ids = [node.id for node in self.t2t]
+        if len(node_ids) != len(set(node_ids)):
+            raise ValueError("T2T node ids must be unique")
+
+        output_ids = [output.format for output in self.t2x]
+        if len(output_ids) != len(set(output_ids)):
+            raise ValueError("T2X output formats must be unique")
+        return self
 
     def enabled_t2t(self) -> list[T2TNodeConfig]:
-        return [n for n in self.t2t if n.enabled]
+        return [node for node in self.t2t if node.enabled]
 
     def enabled_t2x(self) -> list[T2XOutputConfig]:
-        return [o for o in self.t2x if o.enabled]
+        return [output for output in self.t2x if output.enabled]
 
     def t2t_variants(self) -> list[str]:
-        """Return the set of variant names produced by the T2T chain.
-
-        Computed heuristically from fork_to declarations. A merge node ends
-        the previous variant set and returns to a single default stream.
-        """
-        variants = []
+        """Return the currently declared variant names after fork/merge control nodes."""
+        variants: list[str] = []
         for node in self.enabled_t2t():
             if node.fork_to:
                 variants = list(node.fork_to)
