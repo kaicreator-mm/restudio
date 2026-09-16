@@ -35,6 +35,7 @@ class RunStatus(str, Enum):
     RUNNING = "running"
     PAUSED = "paused"
     COMPLETED = "completed"
+    PARTIALLY_COMPLETED = "partially_completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
 
@@ -50,6 +51,7 @@ _STREAM_END = {
 _ACTIVE = {RunStatus.RUNNING, RunStatus.PAUSED}
 _BUSY = {RunStatus.RUNNING}
 _OCCUPIED = {RunStatus.RUNNING, RunStatus.QUEUED}
+_SUCCESS_TERMINAL = {RunStatus.COMPLETED, RunStatus.PARTIALLY_COMPLETED}
 
 
 def _is_recoverable_output_error(event: ProgressEvent) -> bool:
@@ -63,6 +65,13 @@ def _is_recoverable_output_error(event: ProgressEvent) -> bool:
 
 def _is_stream_end(event: ProgressEvent) -> bool:
     return event.type in _STREAM_END and not _is_recoverable_output_error(event)
+
+
+def _done_status(event: ProgressEvent) -> RunStatus:
+    failed_outputs = event.data.get("failed_outputs")
+    if isinstance(failed_outputs, list) and failed_outputs:
+        return RunStatus.PARTIALLY_COMPLETED
+    return RunStatus.COMPLETED
 
 
 @dataclass
@@ -123,6 +132,8 @@ class RunManager:
                     run.status = RunStatus.PAUSED
                 elif event.type == EventType.CANCELLED:
                     run.status = RunStatus.CANCELLED
+                elif event.type == EventType.DONE:
+                    run.status = _done_status(event)
                 elif event.type == EventType.ERROR and not _is_recoverable_output_error(event):
                     run.status = RunStatus.FAILED
                 run._push(event)
@@ -177,7 +188,7 @@ class RunManager:
                 continue
             if run.status in _ACTIVE:
                 best = run
-            elif run.status == RunStatus.COMPLETED:
+            elif run.status in _SUCCESS_TERMINAL:
                 best = None
         return best
 
