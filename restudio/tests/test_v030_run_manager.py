@@ -29,6 +29,10 @@ class _PartialOutputOrchestrator:
             ProgressEvent(
                 type=EventType.DONE,
                 message="Pipeline finished with failed outputs: dubbed_video",
+                data={
+                    "succeeded_outputs": ["subtitle"],
+                    "failed_outputs": ["dubbed_video"],
+                },
             )
         )
 
@@ -36,6 +40,33 @@ class _PartialOutputOrchestrator:
 class _FatalOrchestrator:
     async def run(self, config, emit, **_kwargs):
         await emit(ProgressEvent(type=EventType.ERROR, message="fatal pipeline error"))
+
+
+class _PauseThenPartialOrchestrator:
+    def __init__(self):
+        self.calls = 0
+
+    async def run(self, config, emit, **_kwargs):
+        self.calls += 1
+        if self.calls == 1:
+            await emit(
+                ProgressEvent(
+                    type=EventType.PAUSED,
+                    stage=Stage.X2T,
+                    message="review source",
+                )
+            )
+            return
+        await emit(
+            ProgressEvent(
+                type=EventType.DONE,
+                message="partial production complete",
+                data={
+                    "succeeded_outputs": ["subtitle"],
+                    "failed_outputs": ["dubbed_video"],
+                },
+            )
+        )
 
 
 @pytest.mark.asyncio
@@ -51,7 +82,25 @@ async def test_recoverable_t2x_error_does_not_end_stream_early():
         EventType.OUTPUT_READY,
         EventType.DONE,
     ]
-    assert run.status == RunStatus.COMPLETED
+    assert run.status == RunStatus.PARTIALLY_COMPLETED
+    assert manager.list_runs()[0]["status"] == "partially_completed"
+
+
+@pytest.mark.asyncio
+async def test_partial_terminal_run_supersedes_older_pause_for_attach():
+    orchestrator = _PauseThenPartialOrchestrator()
+    manager = RunManager(orchestrator)
+    config = make_config("partial_after_pause", pause=False)
+
+    paused = manager.start(config)
+    await paused.task
+    assert paused.status == RunStatus.PAUSED
+    assert manager.attach(config.project_id) is paused
+
+    partial = manager.start(config, resume_past_pause=True)
+    await partial.task
+    assert partial.status == RunStatus.PARTIALLY_COMPLETED
+    assert manager.attach(config.project_id) is None
 
 
 @pytest.mark.asyncio
