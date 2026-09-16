@@ -32,8 +32,9 @@ class T2TNodeConfig(BaseModel):
 
     ``review`` keeps the legacy unconditional checkpoint.  v0.3 adds
     ``review_if_quality_below`` for Review-by-Exception after quality-scoring
-    nodes.  The threshold is on the provider's 0..5 ``quality_score.overall``
-    convention and is ignored when no quality score exists.
+    nodes. The threshold uses the provider's 0..5 ``quality_score.overall``
+    convention; when a threshold is configured, missing expected quality scores
+    fail closed and require review rather than silently passing.
     """
 
     id: str = Field(..., description="Stable node id within this pipeline.")
@@ -45,7 +46,10 @@ class T2TNodeConfig(BaseModel):
         None,
         ge=0.0,
         le=5.0,
-        description="Pause only when a produced segment quality score is below this threshold.",
+        description=(
+            "Pause when a produced segment quality score is below this threshold; "
+            "missing expected scores fail closed into review."
+        ),
     )
     fork_to: list[str] | None = Field(
         None,
