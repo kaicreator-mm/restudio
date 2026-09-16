@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import TypeVar
 
@@ -13,6 +14,7 @@ from restudio.contracts.vnext import (
     ProductionPlan,
     ProductionRule,
     ReviewCase,
+    ReviewStatus,
     RuleProposal,
     TargetDesignSession,
     TargetXSpecification,
@@ -122,6 +124,23 @@ class VNextStore:
 
     def list_reviews(self, project_id: str | None = None) -> list[ReviewCase]:
         return self.list("review_case", ReviewCase, project_id)
+
+    def supersede_open_reviews(self, project_id: str, *, superseded_by_spec_id: str) -> list[str]:
+        """Close review cases that belong to a production direction being replaced."""
+        changed: list[str] = []
+        now = datetime.now(timezone.utc).isoformat()
+        for review in self.list_reviews(project_id):
+            if review.status != ReviewStatus.OPEN:
+                continue
+            review.status = ReviewStatus.SUPERSEDED
+            review.resolution = {
+                "reason": "target_reselected",
+                "superseded_by_spec_id": superseded_by_spec_id,
+            }
+            review.resolved_at = now
+            self.put_review(review)
+            changed.append(review.id)
+        return changed
 
     def put_rule_proposal(self, obj: RuleProposal) -> None:
         self.put("rule_proposal", obj.id, obj, obj.project_id)
