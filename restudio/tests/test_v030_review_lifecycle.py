@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from restudio.contracts.segment import Segment, SourceKind, Transcript
 from restudio.contracts.vnext import ReviewCase, ReviewStatus
 from restudio.projects.store import ProjectStore
 from restudio.vnext.store import VNextStore
@@ -59,3 +60,32 @@ def test_resume_guard_tracks_current_checkpoint_review(monkeypatch, tmp_path):
     matching.status = ReviewStatus.RESOLVED
     vnext.put_review(matching)
     assert main._blocking_review_ids("p1") == []
+
+
+def test_resume_checkpoint_refreshes_from_human_edited_stage(monkeypatch, tmp_path):
+    from restudio import main
+
+    projects = ProjectStore(root=tmp_path / "projects")
+    projects.create("p1", "P1")
+    original = Transcript(
+        source_kind=SourceKind.VIDEO,
+        segments=[Segment(id="s1", text="machine draft", start_ms=0, end_ms=1000)],
+    )
+    projects.save_stage("p1", "t2t", original)
+    projects.save_checkpoint(
+        "p1",
+        "t2t_review",
+        {
+            "node_id": "quality_gate",
+            "next_index": 2,
+            "variants": {"default": original.model_dump(mode="json")},
+        },
+    )
+    projects.update_segment("p1", "t2t", "s1", text="human corrected")
+
+    monkeypatch.setattr(main, "project_store", projects)
+    main._refresh_review_checkpoint_variants("p1")
+
+    checkpoint = projects.load_checkpoint("p1", "t2t_review")
+    assert checkpoint is not None
+    assert checkpoint["variants"]["default"]["segments"][0]["text"] == "human corrected"
