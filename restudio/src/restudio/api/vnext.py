@@ -143,6 +143,14 @@ def select_target(design_id: str, body: SelectTarget) -> dict:
     except (KeyError, ValueError) as exc:
         raise HTTPException(400, str(exc)) from exc
 
+    # Selecting a new accepted direction closes review cases that belonged to the
+    # superseded direction. Otherwise old open reviews would permanently block
+    # Evidence for a new Target X.
+    vnext_store.supersede_open_reviews(
+        session.project_id,
+        superseded_by_spec_id=spec.id,
+    )
+
     session.selected_proposal_ids = [body.proposal_id]
     session.specs.append(spec)
     session.revision += 1
