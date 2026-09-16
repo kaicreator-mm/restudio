@@ -276,6 +276,7 @@ def compile_plan(
     input_spec: InputSpec,
     spec: TargetXSpecification,
     harness: TransformationHarness | None = None,
+    glossary_id: str | None = None,
 ) -> tuple[ProductionPlan, PipelineConfig]:
     harness = harness or choose_harness(spec.target_type)
     if not harness.executable:
@@ -349,6 +350,7 @@ def compile_plan(
     config = PipelineConfig(
         project_id=project_id,
         input=input_spec,
+        glossary_id=glossary_id,
         x2t=x2t,
         t2t=t2t,
         pause_after_x2t=False,
