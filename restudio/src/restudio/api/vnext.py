@@ -138,6 +138,7 @@ def select_target(design_id: str, body: SelectTarget) -> dict:
             project_id=session.project_id,
             input_spec=config.input,
             spec=spec,
+            glossary_id=config.glossary_id,
         )
     except (KeyError, ValueError) as exc:
         raise HTTPException(400, str(exc)) from exc
