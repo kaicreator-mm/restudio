@@ -192,6 +192,7 @@ class TargetDesignSession(BaseModel):
 class ReviewStatus(str, Enum):
     OPEN = "open"
     RESOLVED = "resolved"
+    SUPERSEDED = "superseded"
 
 
 class ReviewCase(BaseModel):
