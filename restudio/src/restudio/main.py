@@ -21,8 +21,9 @@ from fastapi.responses import JSONResponse
 from restudio.api import glossary, pipeline_templates, projects, runs, voices, vnext
 from restudio.config import settings
 from restudio.contracts.pipeline import PipelineConfig
+from restudio.contracts.vnext import ReviewStatus
 from restudio.deps import projects as project_store
-from restudio.deps import run_manager
+from restudio.deps import run_manager, vnext_store
 from restudio.pipeline.events import Stage
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,20 @@ async def value_error_handler(_: Request, exc: ValueError) -> JSONResponse:
 @app.get("/health")
 def health() -> dict:
     return {"ok": True, "service": "restudio", "version": "0.3.0"}
+
+
+def _blocking_review_ids(project_id: str) -> list[str]:
+    """Return unresolved reviews for the persisted T2T review checkpoint, if any."""
+    checkpoint = project_store.load_checkpoint(project_id, "t2t_review")
+    if not checkpoint:
+        return []
+    node_id = checkpoint.get("node_id")
+    return [
+        review.id
+        for review in vnext_store.list_reviews(project_id)
+        if review.status == ReviewStatus.OPEN
+        and (node_id is None or review.details.get("node_id") == node_id)
+    ]
 
 
 @app.websocket("/ws/run")
@@ -82,6 +97,19 @@ async def ws_run(ws: WebSocket) -> None:
             config = PipelineConfig.model_validate(message["config"])
             start_stage = Stage(message["start_stage"]) if message.get("start_stage") else None
             resume = bool(message.get("resume_past_pause", False))
+            if resume:
+                blocking_reviews = _blocking_review_ids(config.project_id)
+                if blocking_reviews:
+                    await ws.send_json(
+                        {
+                            "type": "error",
+                            "message": (
+                                "Cannot resume past review while review cases remain open: "
+                                + ", ".join(blocking_reviews)
+                            ),
+                        }
+                    )
+                    return
             try:
                 project_store.save_config(config.project_id, config)
                 run = run_manager.start(
