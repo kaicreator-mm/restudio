@@ -39,10 +39,11 @@
         "path": "restudio/tests/test_vnext.py",
         "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
       },
-      "positive_witness": "SOURCE_PATH_AND_TEST_DEFINITION_PRESENT_NOT_EXECUTED",
+      "positive_witness": "DRAFT_INTENT_PROPOSAL_AND_SPEC_ONLY_NOT_CONFIRMED_TARGET",
       "negative_proposal": "Country/audience alone must not imply a target language",
-      "review_state": "BOUNDED_SOURCE_OBSERVATION",
-      "professional_domain_fact": "NOT_ASSERTED"
+      "review_state": "INTENT_INFERENCE_ONLY_TARGET_CONFIRMATION_GATE_NOT_PROVEN",
+      "professional_domain_fact": "NOT_ASSERTED",
+      "source_gap": "target_design.py make_spec() creates a TargetXSpecification without checking proposal.required_confirmations; TargetXSpecification accepts target_language=None and accepted=False. Tests show conservative intent parsing, not downstream accepted target gate."
     },
     {
       "id": "R02",
@@ -60,10 +61,11 @@
         "path": "restudio/tests/test_vnext.py",
         "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
       },
-      "positive_witness": "SOURCE_PATH_AND_TEST_DEFINITION_PRESENT_NOT_EXECUTED",
+      "positive_witness": "DRAFT_INTENT_PROPOSAL_AND_SPEC_ONLY_NOT_CONFIRMED_TARGET",
       "negative_proposal": "Do not auto-confirm inferred target or fabricate user requirement",
-      "review_state": "BOUNDED_SOURCE_OBSERVATION",
-      "professional_domain_fact": "NOT_ASSERTED"
+      "review_state": "INTENT_INFERENCE_ONLY_TARGET_CONFIRMATION_GATE_NOT_PROVEN",
+      "professional_domain_fact": "NOT_ASSERTED",
+      "source_gap": "target_design.py make_spec() creates a TargetXSpecification without checking proposal.required_confirmations; TargetXSpecification accepts target_language=None and accepted=False. Tests show conservative intent parsing, not downstream accepted target gate."
     },
     {
       "id": "R03",
@@ -94,5 +96,11 @@
     "Runtime/real device E2E not claimed"
   ],
   "qualified_gates": "PENDING_REVIEW",
-  "preparation_value": "SC03_BOUNDED_MATRIX_NOW_HAS_3_CONCRETE_ROWS"
+  "preparation_value": "SC03_BOUNDED_MATRIX_NOW_HAS_3_CONCRETE_ROWS",
+  "author_side_b3": {
+    "review_id": 5847286354,
+    "independent": false,
+    "repair_scope": "Distinguish draft proposal/spec from accepted and executable target",
+    "product_code_changes": false
+  }
 }
