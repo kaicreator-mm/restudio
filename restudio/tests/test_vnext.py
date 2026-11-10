@@ -55,6 +55,25 @@ def test_harness_compiles_to_fixed_pipeline():
     assert all(n.params.get("target_lang") == "my-MM" for n in cfg.t2t)
 
 
+def test_compile_plan_rejects_cross_project_target_specification():
+    # A draft spec may be compiled for preview, but never into another
+    # project's production plan, even if target type and source kind match.
+    foreign = TargetXSpecification(
+        id="spec_from_other_project",
+        project_id="project_b",
+        target_type="localized_video",
+        target_language="my-MM",
+        accepted=False,
+    )
+    with pytest.raises(ValueError, match="belongs to another project"):
+        compile_plan(
+            project_id="project_a",
+            input_spec=InputSpec(type=SourceKind.VIDEO, path="/tmp/a.mp4"),
+            spec=foreign,
+            harness=choose_harness("localized_video"),
+        )
+
+
 def test_safe_project_id_rejects_path_traversal(tmp_path):
     store = ProjectStore(root=tmp_path)
     with pytest.raises(ValueError):
