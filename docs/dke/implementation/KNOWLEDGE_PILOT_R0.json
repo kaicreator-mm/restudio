@@ -11,7 +11,7 @@
     "g5": "NOT_ACCEPTED"
   },
   "method_issue": "https://github.com/kaicreator-mm/domain-forge/issues/209",
-  "classification": "BOUNDED_SOURCE_FIRST_AUTHOR_CANDIDATE_SCOPED_PROJECT_BINDING_REPAIR_NATIVE_NOT_RUN",
+  "classification": "BOUNDED_SOURCE_FIRST_AUTHOR_CANDIDATE_SCOPED_PROJECT_BINDING_REPAIR_NATIVE_RUN_R16_REVIEW_RECORDED",
   "source_provenance": {
     "original_revision": "a5002fec02a55feddcad90f6122f8da507006534",
     "read_files": [
@@ -54,10 +54,10 @@
       "test_commit": "14a1fb10a0b844532cb13af66204787ad17fbe78",
       "test_blob": "da2a59b335f2a8eb2680ee2869fad4aa95fc467c",
       "negative_fixture": "target spec project_b cannot compile in project_a even when target/source match and accepted=False",
-      "native_pytest": "NOT_RUN",
+      "native_pytest": "RUN_R16_9_PASSED_EXIT_0_AT_113031B",
       "independent_reviewer": "NOT_ESTABLISHED",
       "owner_decision": "NOT_RUN",
-      "scoped_disposition": "REPAIRED_SOURCE_FLOW_PENDING_NATIVE_AND_INDEPENDENT"
+      "scoped_disposition": "REPAIRED_SOURCE_FLOW_NATIVE_VERIFIED_R16_INDEPENDENT_ACCEPTANCE_PENDING"
     }
   },
   "claim_assessments": [
@@ -162,14 +162,14 @@
       "owner_candidate": "IntentAndTargetProposal",
       "positive": "Explicit Burmese target language appears only when user requests language explicitly",
       "negative": "Myanmar nationality/technician audience alone cannot infer my-MM target",
-      "test_state": "TEST_DEFINITION_PRESENT_NOT_EXECUTED"
+      "test_state": "NATIVE_RUN_R16_9_PASSED_EXIT_0"
     },
     {
       "id": "CQ2",
       "owner_candidate": "HumanTargetDecision",
       "positive": "Confirmed choice produces versioned accepted specification before actual production",
       "negative": "Missing required localization language/unaccepted draft spec never starts actual production but draft preview may be allowed",
-      "test_state": "NOT_EXECUTED"
+      "test_state": "RUNTIME_EVIDENCE_R16_NO_ACCEPTED_GATE_ANYWHERE_DRAFT_SELECT_ARMS_PRODUCTION_OWNER_PENDING"
     },
     {
       "id": "CQ3",
@@ -183,7 +183,7 @@
       "owner_candidate": "HumanTargetDecision",
       "positive": "target specification project_id equals plan.project_id and valid harness compiles",
       "negative": "a TargetXSpecification from another project must raise ValueError before any plan/config creation",
-      "test_state": "PYTEST_DEFINITION_ADDED_NATIVE_NOT_RUN",
+      "test_state": "NATIVE_RUN_R16_9_PASSED_EXIT_0",
       "source_code_blob": "dfdafae0a724a8f074ea3b8f5a020c743441880d",
       "test_blob": "da2a59b335f2a8eb2680ee2869fad4aa95fc467c"
     }
@@ -208,6 +208,35 @@
       "CQ4"
     ]
   },
+  "native_review_r16": {
+    "round": "DKE14_RESTUDIO_R04_NATIVE_REVIEW_REPAIR_R16",
+    "reviewed_head": "113031b6790f4ccadd0f828be97c4c9f40befbb5",
+    "environment": "Windows Git Bash; Python 3.14.7; pytest 9.1.1; pytest-asyncio 1.4.0; pydantic 2.13.5",
+    "module_binding": "pytest pythonpath=['src'] resolves package to worktree restudio/src (verified; a stale editable install at C:\\Dev\\xCode\\restudio exists and would silently load without the repair if binding is ignored)",
+    "gates": {
+      "pytest_test_vnext": "python -m pytest -q restudio/tests/test_vnext.py from repo root at 113031b -> 9 passed, EXIT=0",
+      "pytest_test_contracts": "adjacent regression -> 4 passed, EXIT=0",
+      "pytest_test_api": "adjacent regression -> 7 passed, EXIT=0"
+    },
+    "runtime_verification": {
+      "V1_cross_project_compile": "foreign spec project_b into project_a raises ValueError 'belongs to another project' before harness selection or plan construction (PASS)",
+      "V2_same_project_draft_preview": "unaccepted (accepted=False) same-project spec compiles; plan.project_id follows caller (PASS; preview allowed as claimed)",
+      "V3_spec_forgery": "make_spec binds spec.project_id to session.project_id; project_id override attempt raises TypeError duplicate-kwarg (PASS; API cannot inject foreign spec)",
+      "E4_boundary_evidence": [
+        "E4.0 project config None before select (PASS)",
+        "E4.1 nationality-only chat leaves desired_language None (PASS)",
+        "E4.2 spec.accepted stays False after select; no code path ever writes accepted=True (PASS)",
+        "E4.3 select with save_pipeline default True OVERWRITES project production pipeline config from unaccepted draft (PASS as fact; frontend hardcodes save_pipeline=true at restudio/frontend/src/api/vnext.ts:24)",
+        "E4.4 no API route can set accepted=True (PASS)"
+      ]
+    },
+    "findings": {
+      "R04_cross_project": "VERIFIED_REPAIRED: isolation holds at library and API layer; compile_plan is the only ProductionPlan factory; only API caller passes session.project_id to both arguments.",
+      "draft_to_production_boundary": "VERIFIED_GAP_OWNER_BLOCKED: TargetXSpecification.accepted is write-never-read; selecting a proposal from an unaccepted draft (UI select, save_pipeline=true default) directly overwrites the production config that /ws/run + RunManager.execute; 'production authorization remains an explicit Owner decision' is NOT enforced anywhere in current code. Disposition: P1-candidate, record-only in R16; repair direction (accepted semantics, preview/arm separation) is K4c Owner decision per issue instruction not to modify the execution gate without Owner.",
+      "not_repaired_in_r16": "No P0/P1 code defect found in the reviewed repair itself; check ordering, error type, message and test all correct; no bypass path found (spec fields mutable by direct callers is library-level and not exposed by any API)."
+    },
+    "gate_disclaimer": "No K4a/K4b/K4c/K5 promotion performed or claimed by R16; independent-critic acceptance, Owner accepted-semantics decision and SAP qualification remain NOT_RUN/NOT_QUALIFIED."
+  },
   "qualification": {
     "g5_preparation_accepted": false,
     "independent_critic": "NOT_RUN",
@@ -217,5 +246,5 @@
     "sap_qualified": false,
     "dis_eligible": false
   },
-  "next_action": "Run native pytest -q restudio/tests/test_vnext.py at final exact SHA, independent source-first review of R04 cross-project spec/plan binding and actual production callers; same-PR repair if needed. Owner decides whether accepted=false draft may reach production; no premature K4/K5 or external semantic qualification."
+  "next_action": "R16 native run and review recorded at 113031b: pytest 9 passed EXIT=0, R04 cross-project isolation verified at library and API layer, draft-to-production boundary verified as an enforced-nowhere gap (accepted write-never-read; UI select with save_pipeline=true overwrites production config). Controller accepts/rejects R16 review (K4a); Owner decides accepted semantics and preview/arm separation (K4c); K4b real execution-boundary negatives remain before any K5 SAP qualification; no premature K4/K5 or external semantic qualification."
 }
