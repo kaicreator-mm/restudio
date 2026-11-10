@@ -86,6 +86,10 @@
         {
           "path": "restudio/tests/test_vnext.py",
           "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+        },
+        {
+          "path": "restudio/src/restudio/contracts/vnext.py",
+          "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8"
         }
       ],
       "applicability": {
@@ -99,8 +103,9 @@
       "negativeEvidencePlan": "Inject the named counterexample, retain observed tool output and independent reviewer verdict",
       "whenSourceChanges": "Invalidate only consumer claims that cite the modified source Blob and matching context; keep history immutable",
       "review_state": "BOUNDED_SOURCE_OBSERVATION",
-      "source_gap": null,
-      "knowledge_promotable": false
+      "source_gap": "target_design.py covers target proposal, not ContentIR lineage; vnext.py and test_vnext.py show Transcript roundtrip plus mocked review resume; full transformation provenance and human judgment still UNKNOWN",
+      "knowledge_promotable": false,
+      "source_coverage": "PARTIAL_SOURCE_WITNESS_ONLY"
     }
   ],
   "relation": {
@@ -143,16 +148,29 @@
     },
     {
       "id": "CQ3",
-      "question": "Within CONTENT_LINEAGE, how does content ir→transformation→review→output retains traceable source and resume decisions hold, and what evidence blocks the counterexample?",
+      "question": "Which SourceX ContentIR fields survive the current Transcript→ContentIR→Transcript roundtrip, and which richer provenance/variant, transformation review and resume claims remain unverified?",
       "answerSource": {
-        "path": "restudio/src/restudio/vnext/target_design.py",
-        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+        "path": "restudio/src/restudio/contracts/vnext.py",
+        "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8"
       },
-      "counterexample": "Export success alone doesn't show content losslessness or professional quality",
+      "counterexample": "ContentIR.from_transcript copies segments and meta only; full provenance/variant transformation audit and professional losslessness do not follow from synthetic Transcript roundtrip",
       "missingSourceVerdict": "UNKNOWN",
       "positiveFixture": "NOT_EXECUTED",
       "negativeFixture": "NOT_EXECUTED",
-      "independentReviewer": "NOT_ASSIGNED"
+      "independentReviewer": "NOT_ASSIGNED",
+      "answerSources": [
+        {
+          "path": "restudio/src/restudio/contracts/vnext.py",
+          "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8",
+          "scope": "TRANSCRIPT_CONTENTIR_PROJECTION"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9",
+          "scope": "SYNTHETIC_ROUNDTRIP_AND_REVIEW_RESUME_TEST_DEFINITION"
+        }
+      ],
+      "coverage": "BOUNDED_TRANSCRIPT_ROUNDTRIP_ONLY_NOT_FULL_SOURCE_TRANSFORMATION_LINEAGE"
     }
   ],
   "external_oracle": {
@@ -163,5 +181,12 @@
   },
   "status": "EARLY_AUTHOR_SIDE_B3_REPAIR_PENDING_INDEPENDENT_RECHECK",
   "product_code_unchanged": true,
-  "notes": "Fix only source qualification and counterexample coverage. Upstream product runtime authorization and real-world professional truth are not implied."
+  "notes": "Fix only source qualification and counterexample coverage. Upstream product runtime authorization and real-world professional truth are not implied.",
+  "r12_author_source_repair": {
+    "finding": "R-R12-01_CONTENTIR_CQ3_INCORRECT_TARGET_DESIGN_SOURCE",
+    "status": "AUTHOR_TECHNICAL_REPAIR_INDEPENDENT_RECHECK_REQUIRED",
+    "native_tests": "NOT_RUN",
+    "independent_review": "NOT_ESTABLISHED",
+    "formal_g1_g5_accepted": 0
+  }
 }
