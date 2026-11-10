@@ -1,0 +1,191 @@
+{
+  "schema": "devkit/dke-relevant-source-shortlist-r3",
+  "date": "2026-11-11",
+  "project": "restudio",
+  "reference_source_revision": "a5002fec02a55feddcad90f6122f8da507006534",
+  "product_doc": {
+    "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+    "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+  },
+  "method": "Domain-related path keywords applied to nontruncated full Git tree; shortlist cap 36 per semantic context; no file-body review or relevance acceptance inferred",
+  "candidate_groups": [
+    {
+      "context_candidate": "ContentSource",
+      "selector": "transcript|segment|content.ir|source|ingest",
+      "matched_paths": 2,
+      "shortlist": [
+        {
+          "path": "SOURCE_MANIFEST.sha256",
+          "blob": "ad94b8935e029f886c83e29014c3a9561bf522e7",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/contracts/segment.py",
+          "blob": "983e732eeb8d374d9fde54f46573c8ca785fc623",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        }
+      ]
+    },
+    {
+      "context_candidate": "TargetDesign",
+      "selector": "target.design|target|vnext",
+      "matched_paths": 14,
+      "shortlist": [
+        {
+          "path": "restudio/docs/vnext/L2_ARCHITECTURE_EVIDENCE.md",
+          "blob": "4e10c98deb11edaa4aa8eaebb1e94bf06214fe17",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/docs/vnext/L3_IMPLEMENTATION_EVIDENCE.md",
+          "blob": "56c6465588e7b26fff431b0e27d3396a92e830ea",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+          "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/docs/vnext/TASK_DAG.md",
+          "blob": "30784b05d574c4a9a8112915c32736b5c0931a45",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/docs/vnext/VALIDATION_REPORT.md",
+          "blob": "75dbc0dcda6df14bb9713f2be7754aa152913d67",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/docs/vnext/VERSION_CLOSURE.md",
+          "blob": "91160cd42e1757bc65cff16a75364289ae71396a",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/frontend/src/api/vnext.ts",
+          "blob": "66b6e2a13b0ed311ea062683b5482c3c11313810",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/api/vnext.py",
+          "blob": "55d15b779975f730e5baa299ecb7907249dae149",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/contracts/vnext.py",
+          "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/__init__.py",
+          "blob": "daa9df8748a897d47d46686d616f955a8d551e58",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/harness.py",
+          "blob": "0ab2d6de326d4b21f31cc68d60a3c51fa377393b",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/store.py",
+          "blob": "bc8d3ba770b9789bbffeae78bd9d6e8f8dd595c1",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/target_design.py",
+          "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        }
+      ]
+    },
+    {
+      "context_candidate": "TransformReview",
+      "selector": "transform|review|pipeline|render|validate",
+      "matched_paths": 13,
+      "shortlist": [
+        {
+          "path": "docs/modules/pipeline.md",
+          "blob": "ce6e8fd1b918a4e775e5df4c915fc81c4fd2e9b2",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/frontend/src/api/pipelineTemplates.ts",
+          "blob": "a2f07fdd66a0e4e12e750415bd4336571ca6cd7c",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/frontend/src/components/PipelineConfig.tsx",
+          "blob": "5aa4f96d19850c8fdd0bcda82f4f70d7573dbd89",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/frontend/src/components/PipelineTemplateEditor.tsx",
+          "blob": "be64c386a35cc9d38f1c27ee7410f6e417023da3",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/frontend/src/components/PipelineTemplateList.tsx",
+          "blob": "e88962e9ed47309e4d1743a2bf507b707d07c178",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/api/pipeline_templates.py",
+          "blob": "a7931aadc93b4c28a609a78eadc3cbebaf1db060",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/contracts/pipeline.py",
+          "blob": "903396838c99c8e93579a525b4fdb263d3a18b85",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/contracts/pipeline_template.py",
+          "blob": "948b6ad7fe905bf3dee4902621168f1eaef125c5",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/pipeline/__init__.py",
+          "blob": "8b137891791fe96927ad78e64b0aad7bded08bdc",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/pipeline/events.py",
+          "blob": "f016601b6cfb7d1dd75f2ed3b13d4bda4d9eba02",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/pipeline/orchestrator.py",
+          "blob": "09cc9421b48e784c91b6ed00eb3cd13bdebc5b53",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/pipeline/run_manager.py",
+          "blob": "5df8e80fb363c89344972c05992576af66f1c64b",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        },
+        {
+          "path": "restudio/src/restudio/pipeline_templates/store.py",
+          "blob": "f8026ec45913f69512eb2857d30720d6950f41dd",
+          "review": "NOT_READ_CONTENT_BY_THIS_CATALOG"
+        }
+      ]
+    }
+  ],
+  "source_policies": {
+    "external_oracle": "REQUIRED_WHERE_DOMAIN_FACTS",
+    "license_review": "PENDING",
+    "independent_critic": "PENDING"
+  },
+  "limitations": [
+    "A path match may be false positive",
+    "A business source may lack keywords and therefore be missed",
+    "Product/architecture authority must be reviewed against current exact version",
+    "Any source is only a candidate until content verified"
+  ],
+  "readiness": "SC02_RELEVANCE_SHORTLIST_NOT_FULL_REVIEW"
+}
