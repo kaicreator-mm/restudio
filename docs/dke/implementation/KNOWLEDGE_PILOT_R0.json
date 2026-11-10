@@ -11,7 +11,7 @@
     "g5": "NOT_ACCEPTED"
   },
   "method_issue": "https://github.com/kaicreator-mm/domain-forge/issues/209",
-  "classification": "BOUNDED_SOURCE_FIRST_AUTHOR_CANDIDATE_NOT_INDEPENDENTLY_QUALIFIED",
+  "classification": "BOUNDED_SOURCE_FIRST_AUTHOR_CANDIDATE_SCOPED_PROJECT_BINDING_REPAIR_NATIVE_NOT_RUN",
   "source_provenance": {
     "original_revision": "a5002fec02a55feddcad90f6122f8da507006534",
     "read_files": [
@@ -41,7 +41,24 @@
         "kind": "TEST_DEFINITION_ONLY"
       }
     ],
-    "source_scope": "Current vNext frozen product and pinned Python implementation; no full codebase or production/native test execution"
+    "source_scope": "Current vNext frozen product and pinned Python implementation; no full codebase or production/native test execution",
+    "scoped_repair": {
+      "id": "R04_CROSS_PROJECT_TARGET_SPECIFICATION_BINDING",
+      "priority": "P1_CANDIDATE_OR_P2_DEPENDING_EXECUTION_REACHABILITY",
+      "original_compiler_blob": "0ab2d6de326d4b21f31cc68d60a3c51fa377393b",
+      "original_contract_blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8",
+      "problem": "compile_plan used TargetXSpecification target_type/language without checking that spec.project_id equals project_id. Cross-project draft or accepted spec could be compiled into an unrelated project pipeline.",
+      "same_pr_repair": "compile_plan checks spec.project_id == project_id before selecting harness or building PipelineConfig/ProductionPlan; draft preview is not disabled and accepted status is not fabricated.",
+      "source_commit": "173a2ebc29c93061c5d57854740eb4e9a9dffc81",
+      "source_blob": "dfdafae0a724a8f074ea3b8f5a020c743441880d",
+      "test_commit": "14a1fb10a0b844532cb13af66204787ad17fbe78",
+      "test_blob": "da2a59b335f2a8eb2680ee2869fad4aa95fc467c",
+      "negative_fixture": "target spec project_b cannot compile in project_a even when target/source match and accepted=False",
+      "native_pytest": "NOT_RUN",
+      "independent_reviewer": "NOT_ESTABLISHED",
+      "owner_decision": "NOT_RUN",
+      "scoped_disposition": "REPAIRED_SOURCE_FLOW_PENDING_NATIVE_AND_INDEPENDENT"
+    }
   },
   "claim_assessments": [
     {
@@ -63,8 +80,8 @@
     {
       "id": "R02",
       "kind": "PROJECT_POLICY_AND_IMPLEMENTATION_SEAM",
-      "status": "POTENTIAL_CONFIRMATION_GATE_GAP_UNVERIFIED",
-      "scoped_statement": "TargetXProposal.required_confirmations includes target_language for localization without explicit language. make_spec() can still instantiate TargetXSpecification(target_language=None, accepted=False), while compile_plan() checks harness type/source but not accepted. This is not proof of unauthorized generation because compile_plan may be intended for draft planning; trace actual production entry/approval gate before changing behavior.",
+      "status": "POTENTIAL_CONFIRMATION_GATE_GAP_UNVERIFIED_WITH_SCOPED_CROSS_PROJECT_ISOLATION_REPAIR",
+      "scoped_statement": "TargetXProposal.required_confirmations includes target_language for localization without explicit language. make_spec() can still instantiate TargetXSpecification(target_language=None, accepted=False), while compile_plan() checks harness type/source but not accepted. This is not proof of unauthorized generation because compile_plan may be intended for draft planning; trace actual production entry/approval gate before changing behavior. Separate verified source issue R04: compile_plan did not bind spec.project_id to the current plan project_id; repaired in the same PR while preserving draft preview semantics.",
       "source_paths": [
         "restudio/src/restudio/vnext/target_design.py",
         "restudio/src/restudio/contracts/vnext.py",
@@ -74,7 +91,8 @@
       "needs": [
         "Read execution entrypoint and accepted decision transitions",
         "Run missing-language / unaccepted-spec execution negative",
-        "Owner decide whether compile_plan must allow preview planning"
+        "Owner decide whether compile_plan must allow preview planning",
+        "Run native test_compile_plan_rejects_cross_project_target_specification at final SHA, rederive multi-project forgery and review downstream execution boundary"
       ]
     },
     {
@@ -159,6 +177,15 @@
       "positive": "Legacy Transcript v1 fields preserved under limited ContentIR roundtrip",
       "negative": "Richer IR annotations should not be falsely called losslessly preserved through legacy Transcript projection",
       "test_state": "NOT_EXECUTED"
+    },
+    {
+      "id": "CQ4",
+      "owner_candidate": "HumanTargetDecision",
+      "positive": "target specification project_id equals plan.project_id and valid harness compiles",
+      "negative": "a TargetXSpecification from another project must raise ValueError before any plan/config creation",
+      "test_state": "PYTEST_DEFINITION_ADDED_NATIVE_NOT_RUN",
+      "source_code_blob": "dfdafae0a724a8f074ea3b8f5a020c743441880d",
+      "test_blob": "da2a59b335f2a8eb2680ee2869fad4aa95fc467c"
     }
   ],
   "incremental_invalidation_proposal": {
@@ -175,7 +202,11 @@
       "CQ1–CQ3",
       "potential downstream Content/Target SAP"
     ],
-    "consumer_closure": "UNKNOWN_PENDING_DEPENDENCY_REVIEW"
+    "consumer_closure": "UNKNOWN_PENDING_DEPENDENCY_REVIEW",
+    "affected": [
+      "R04",
+      "CQ4"
+    ]
   },
   "qualification": {
     "g5_preparation_accepted": false,
@@ -186,5 +217,5 @@
     "sap_qualified": false,
     "dis_eligible": false
   },
-  "next_action": "Independent source-first review and run actual execution negative for unaccepted TargetXSpecification; determine product-intended preview behavior before code repair. Run bounded IR v1 vs richer annotation evidence; do not confuse generative outputs with professional quality or licensed material."
+  "next_action": "Run native pytest -q restudio/tests/test_vnext.py at final exact SHA, independent source-first review of R04 cross-project spec/plan binding and actual production callers; same-PR repair if needed. Owner decides whether accepted=false draft may reach production; no premature K4/K5 or external semantic qualification."
 }
