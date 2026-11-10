@@ -1,0 +1,174 @@
+{
+  "schema": "devkit/dke-candidate-handoff-r4",
+  "project": "restudio",
+  "as_of": "2026-11-11",
+  "scope": "Source-bound preparation proposal only; not a proven domain graph",
+  "scope_owner": "Restudio owns Source→Target mapping; specialist target transform owns technical validation",
+  "product_source": {
+    "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+    "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+  },
+  "implementation_source": {
+    "path": "restudio/src/restudio/vnext/target_design.py",
+    "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+  },
+  "source_revision": "a5002fec02a55feddcad90f6122f8da507006534",
+  "source_kind": "PROJECT_POLICY_OR_IMPLEMENTATION_BEHAVIOR_AS_MARKED",
+  "knowledge_candidates": [
+    {
+      "id": "R01",
+      "statement": "SourceX→intent understanding→Target X proposal→user choice→TargetXSpecification",
+      "kind": "IMPLEMENTATION_OR_PROJECT_POLICY_CANDIDATE",
+      "sourceRefs": [
+        {
+          "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+          "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/target_design.py",
+          "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+        }
+      ],
+      "applicability": {
+        "sourceRevision": "a5002fec02a55feddcad90f6122f8da507006534",
+        "boundedContext": "TARGET_DESIGN",
+        "externalFactClaim": false
+      },
+      "confidence": "SOURCE_WITNESS_ONLY_NOT_SEMANTICALLY_APPROVED",
+      "negativeFalsifier": "Country/audience alone must not imply a target language",
+      "positiveEvidencePlan": "Inspect the existing test definition and if required run it against the exact source revision; preserve terminal outcome; do not claim existing test executed",
+      "negativeEvidencePlan": "Inject the named counterexample, retain observed tool output and independent reviewer verdict",
+      "whenSourceChanges": "Invalidate only consumer claims that cite the modified source Blob and matching context; keep history immutable"
+    },
+    {
+      "id": "R02",
+      "statement": "User may start with vague direction; proposal specificity depends on explicit confirmations",
+      "kind": "IMPLEMENTATION_OR_PROJECT_POLICY_CANDIDATE",
+      "sourceRefs": [
+        {
+          "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+          "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/target_design.py",
+          "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+        }
+      ],
+      "applicability": {
+        "sourceRevision": "a5002fec02a55feddcad90f6122f8da507006534",
+        "boundedContext": "HUMAN_DECISION",
+        "externalFactClaim": false
+      },
+      "confidence": "SOURCE_WITNESS_ONLY_NOT_SEMANTICALLY_APPROVED",
+      "negativeFalsifier": "Do not auto-confirm inferred target or fabricate user requirement",
+      "positiveEvidencePlan": "Inspect the existing test definition and if required run it against the exact source revision; preserve terminal outcome; do not claim existing test executed",
+      "negativeEvidencePlan": "Inject the named counterexample, retain observed tool output and independent reviewer verdict",
+      "whenSourceChanges": "Invalidate only consumer claims that cite the modified source Blob and matching context; keep history immutable"
+    },
+    {
+      "id": "R03",
+      "statement": "Content IR→transformation→review→output retains traceable source and resume decisions",
+      "kind": "IMPLEMENTATION_OR_PROJECT_POLICY_CANDIDATE",
+      "sourceRefs": [
+        {
+          "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+          "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/target_design.py",
+          "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+        }
+      ],
+      "applicability": {
+        "sourceRevision": "a5002fec02a55feddcad90f6122f8da507006534",
+        "boundedContext": "CONTENT_LINEAGE",
+        "externalFactClaim": false
+      },
+      "confidence": "SOURCE_WITNESS_ONLY_NOT_SEMANTICALLY_APPROVED",
+      "negativeFalsifier": "Export success alone doesn't show content losslessness or professional quality",
+      "positiveEvidencePlan": "Inspect the existing test definition and if required run it against the exact source revision; preserve terminal outcome; do not claim existing test executed",
+      "negativeEvidencePlan": "Inject the named counterexample, retain observed tool output and independent reviewer verdict",
+      "whenSourceChanges": "Invalidate only consumer claims that cite the modified source Blob and matching context; keep history immutable"
+    }
+  ],
+  "cross_context_relation": {
+    "subject": "SourceContent.ContentIR",
+    "object": "TargetDesign.TargetXSpecification",
+    "predicate": "transforms_with_user_approval",
+    "authority": "Restudio owns Source→Target mapping; specialist target transform owns technical validation",
+    "sourceRef": {
+      "path": "restudio/src/restudio/vnext/target_design.py",
+      "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+    },
+    "qualification": "REQUIRES_SEMANTIC_CRITIC"
+  },
+  "competency_questions": [
+    {
+      "id": "CQ1",
+      "question": "Within TARGET_DESIGN, how does sourcex→intent understanding→target x proposal→user choice→targetxspecification hold, and what evidence blocks the counterexample?",
+      "answerSource": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "counterexample": "Country/audience alone must not imply a target language",
+      "missingSourceVerdict": "UNKNOWN",
+      "positiveFixture": "NOT_EXECUTED",
+      "negativeFixture": "NOT_EXECUTED",
+      "independentReviewer": "NOT_ASSIGNED"
+    },
+    {
+      "id": "CQ2",
+      "question": "Within HUMAN_DECISION, how does user may start with vague direction; proposal specificity depends on explicit confirmations hold, and what evidence blocks the counterexample?",
+      "answerSource": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "counterexample": "Do not auto-confirm inferred target or fabricate user requirement",
+      "missingSourceVerdict": "UNKNOWN",
+      "positiveFixture": "NOT_EXECUTED",
+      "negativeFixture": "NOT_EXECUTED",
+      "independentReviewer": "NOT_ASSIGNED"
+    },
+    {
+      "id": "CQ3",
+      "question": "Within CONTENT_LINEAGE, how does content ir→transformation→review→output retains traceable source and resume decisions hold, and what evidence blocks the counterexample?",
+      "answerSource": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "counterexample": "Export success alone doesn't show content losslessness or professional quality",
+      "missingSourceVerdict": "UNKNOWN",
+      "positiveFixture": "NOT_EXECUTED",
+      "negativeFixture": "NOT_EXECUTED",
+      "independentReviewer": "NOT_ASSIGNED"
+    }
+  ],
+  "external_domain_oracle": {
+    "requiredForPromotingExternalClaims": true,
+    "sourceType": "APPROVED_AUTHORITATIVE_EXTERNAL_OR_HUMAN_DOMAIN_EXPERT",
+    "status": "NOT_RUN",
+    "note": "Not a precondition for constructing this preparation pack, is a precondition before promoting external industry facts"
+  },
+  "source_license": {
+    "status": "NOT_ASSIGNED",
+    "note": "Project-source quote/metadata available internally; external corpus rights must be checked separately"
+  },
+  "downstream": {
+    "issue": "https://github.com/kaicreator-mm/domain-forge/issues/209",
+    "status": "CANDIDATE_HANDOFF_LINK_ONLY_NOT_CONSUMED",
+    "target": "DKE SOURCE-first semantic evaluation, Element/global/recursive split and incremental invalidation"
+  },
+  "preparation_status": "CANDIDATE_PACK_COMPLETE_SOURCE_VERIFIED_INDEPENDENT_GATE_OPEN"
+}

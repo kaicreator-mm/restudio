@@ -1,0 +1,106 @@
+{
+  "schema": "devkit/dke-business-evidence-matrix-r4",
+  "as_of": "2026-11-11",
+  "project": "restudio",
+  "source_pinned": "a5002fec02a55feddcad90f6122f8da507006534",
+  "semantic_source_active": "a5002fec02a55feddcad90f6122f8da507006534",
+  "business_scope": "SOURCE_VERSION_SCOPE_ONLY",
+  "source_witness": {
+    "product": {
+      "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+      "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+    },
+    "implementation": {
+      "path": "restudio/src/restudio/vnext/target_design.py",
+      "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+    },
+    "test_definition": {
+      "path": "restudio/tests/test_vnext.py",
+      "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+    }
+  },
+  "source_method": "Actually read representative Product + business source + test fixture through GitHub at pinned revision (Shun active draft separately), then anchored files to exact Blob",
+  "full_suite_executed": false,
+  "independent_reviewer": "NOT_RUN",
+  "rows": [
+    {
+      "id": "R01",
+      "obligation": "SourceX→intent understanding→Target X proposal→user choice→TargetXSpecification",
+      "bounded_context": "TARGET_DESIGN",
+      "doc": {
+        "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+        "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+      },
+      "code": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "test": {
+        "path": "restudio/tests/test_vnext.py",
+        "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+      },
+      "positive_witness": "DRAFT_INTENT_PROPOSAL_AND_SPEC_ONLY_NOT_CONFIRMED_TARGET",
+      "negative_proposal": "Country/audience alone must not imply a target language",
+      "review_state": "INTENT_INFERENCE_ONLY_TARGET_CONFIRMATION_GATE_NOT_PROVEN",
+      "professional_domain_fact": "NOT_ASSERTED",
+      "source_gap": "target_design.py make_spec() creates a TargetXSpecification without checking proposal.required_confirmations; TargetXSpecification accepts target_language=None and accepted=False. Tests show conservative intent parsing, not downstream accepted target gate."
+    },
+    {
+      "id": "R02",
+      "obligation": "User may start with vague direction; proposal specificity depends on explicit confirmations",
+      "bounded_context": "HUMAN_DECISION",
+      "doc": {
+        "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+        "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+      },
+      "code": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "test": {
+        "path": "restudio/tests/test_vnext.py",
+        "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+      },
+      "positive_witness": "DRAFT_INTENT_PROPOSAL_AND_SPEC_ONLY_NOT_CONFIRMED_TARGET",
+      "negative_proposal": "Do not auto-confirm inferred target or fabricate user requirement",
+      "review_state": "INTENT_INFERENCE_ONLY_TARGET_CONFIRMATION_GATE_NOT_PROVEN",
+      "professional_domain_fact": "NOT_ASSERTED",
+      "source_gap": "target_design.py make_spec() creates a TargetXSpecification without checking proposal.required_confirmations; TargetXSpecification accepts target_language=None and accepted=False. Tests show conservative intent parsing, not downstream accepted target gate."
+    },
+    {
+      "id": "R03",
+      "obligation": "Content IR→transformation→review→output retains traceable source and resume decisions",
+      "bounded_context": "CONTENT_LINEAGE",
+      "doc": {
+        "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+        "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+      },
+      "code": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "test": {
+        "path": "restudio/tests/test_vnext.py",
+        "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+      },
+      "positive_witness": "SOURCE_PATH_AND_TEST_DEFINITION_PRESENT_NOT_EXECUTED",
+      "negative_proposal": "Export success alone doesn't show content losslessness or professional quality",
+      "review_state": "BOUNDED_SOURCE_OBSERVATION",
+      "professional_domain_fact": "NOT_ASSERTED"
+    }
+  ],
+  "unreviewed": [
+    "Complete product implementation source inventory and all exception chains",
+    "External professional reference provenance, license and live facts",
+    "Independent source-first reviewer decision",
+    "Runtime/real device E2E not claimed"
+  ],
+  "qualified_gates": "PENDING_REVIEW",
+  "preparation_value": "SC03_BOUNDED_MATRIX_NOW_HAS_3_CONCRETE_ROWS",
+  "author_side_b3": {
+    "review_id": 5847286354,
+    "independent": false,
+    "repair_scope": "Distinguish draft proposal/spec from accepted and executable target",
+    "product_code_changes": false
+  }
+}

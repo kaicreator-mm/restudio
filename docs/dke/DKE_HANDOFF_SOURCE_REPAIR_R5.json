@@ -1,0 +1,192 @@
+{
+  "schema": "devkit/dke-handoff-source-repair-r5",
+  "project": "restudio",
+  "source_revision": "a5002fec02a55feddcad90f6122f8da507006534",
+  "based_on": "docs/dke/DKE_HANDOFF_CANDIDATE_R4.json",
+  "author_comment_review_id": 5847286354,
+  "independent_review": false,
+  "claims": [
+    {
+      "id": "R01",
+      "statement": "SourceX→intent understanding→Target X proposal→user choice→TargetXSpecification",
+      "kind": "IMPLEMENTATION_OR_PROJECT_POLICY_CANDIDATE",
+      "sourceRefs": [
+        {
+          "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+          "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/target_design.py",
+          "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+        }
+      ],
+      "applicability": {
+        "sourceRevision": "a5002fec02a55feddcad90f6122f8da507006534",
+        "boundedContext": "TARGET_DESIGN",
+        "externalFactClaim": false
+      },
+      "confidence": "SOURCE_WITNESS_ONLY_NOT_SEMANTICALLY_APPROVED",
+      "negativeFalsifier": "Country/audience alone must not imply a target language",
+      "positiveEvidencePlan": "Inspect the existing test definition and if required run it against the exact source revision; preserve terminal outcome; do not claim existing test executed",
+      "negativeEvidencePlan": "Inject the named counterexample, retain observed tool output and independent reviewer verdict",
+      "whenSourceChanges": "Invalidate only consumer claims that cite the modified source Blob and matching context; keep history immutable",
+      "review_state": "INTENT_INFERENCE_ONLY_TARGET_CONFIRMATION_GATE_NOT_PROVEN",
+      "source_gap": "target_design.py make_spec() creates a TargetXSpecification without checking proposal.required_confirmations; TargetXSpecification accepts target_language=None and accepted=False. Tests show conservative intent parsing, not downstream accepted target gate.",
+      "knowledge_promotable": false
+    },
+    {
+      "id": "R02",
+      "statement": "User may start with vague direction; proposal specificity depends on explicit confirmations",
+      "kind": "IMPLEMENTATION_OR_PROJECT_POLICY_CANDIDATE",
+      "sourceRefs": [
+        {
+          "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+          "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/target_design.py",
+          "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+        }
+      ],
+      "applicability": {
+        "sourceRevision": "a5002fec02a55feddcad90f6122f8da507006534",
+        "boundedContext": "HUMAN_DECISION",
+        "externalFactClaim": false
+      },
+      "confidence": "SOURCE_WITNESS_ONLY_NOT_SEMANTICALLY_APPROVED",
+      "negativeFalsifier": "Do not auto-confirm inferred target or fabricate user requirement",
+      "positiveEvidencePlan": "Inspect the existing test definition and if required run it against the exact source revision; preserve terminal outcome; do not claim existing test executed",
+      "negativeEvidencePlan": "Inject the named counterexample, retain observed tool output and independent reviewer verdict",
+      "whenSourceChanges": "Invalidate only consumer claims that cite the modified source Blob and matching context; keep history immutable",
+      "review_state": "INTENT_INFERENCE_ONLY_TARGET_CONFIRMATION_GATE_NOT_PROVEN",
+      "source_gap": "target_design.py make_spec() creates a TargetXSpecification without checking proposal.required_confirmations; TargetXSpecification accepts target_language=None and accepted=False. Tests show conservative intent parsing, not downstream accepted target gate.",
+      "knowledge_promotable": false
+    },
+    {
+      "id": "R03",
+      "statement": "Content IR→transformation→review→output retains traceable source and resume decisions",
+      "kind": "IMPLEMENTATION_OR_PROJECT_POLICY_CANDIDATE",
+      "sourceRefs": [
+        {
+          "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+          "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+        },
+        {
+          "path": "restudio/src/restudio/vnext/target_design.py",
+          "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9"
+        },
+        {
+          "path": "restudio/src/restudio/contracts/vnext.py",
+          "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8"
+        }
+      ],
+      "applicability": {
+        "sourceRevision": "a5002fec02a55feddcad90f6122f8da507006534",
+        "boundedContext": "CONTENT_LINEAGE",
+        "externalFactClaim": false
+      },
+      "confidence": "SOURCE_WITNESS_ONLY_NOT_SEMANTICALLY_APPROVED",
+      "negativeFalsifier": "Export success alone doesn't show content losslessness or professional quality",
+      "positiveEvidencePlan": "Inspect the existing test definition and if required run it against the exact source revision; preserve terminal outcome; do not claim existing test executed",
+      "negativeEvidencePlan": "Inject the named counterexample, retain observed tool output and independent reviewer verdict",
+      "whenSourceChanges": "Invalidate only consumer claims that cite the modified source Blob and matching context; keep history immutable",
+      "review_state": "BOUNDED_SOURCE_OBSERVATION",
+      "source_gap": "target_design.py covers target proposal, not ContentIR lineage; vnext.py and test_vnext.py show Transcript roundtrip plus mocked review resume; full transformation provenance and human judgment still UNKNOWN",
+      "knowledge_promotable": false,
+      "source_coverage": "PARTIAL_SOURCE_WITNESS_ONLY"
+    }
+  ],
+  "relation": {
+    "subject": "SourceContent.ContentIR",
+    "object": "TargetDesign.TargetXSpecification",
+    "predicate": "transforms_with_user_approval",
+    "authority": "Restudio owns Source→Target mapping; specialist target transform owns technical validation",
+    "sourceRef": {
+      "path": "restudio/src/restudio/vnext/target_design.py",
+      "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+    },
+    "qualification": "REQUIRES_SEMANTIC_CRITIC"
+  },
+  "cq_proposals": [
+    {
+      "id": "CQ1",
+      "question": "Within TARGET_DESIGN, how does sourcex→intent understanding→target x proposal→user choice→targetxspecification hold, and what evidence blocks the counterexample?",
+      "answerSource": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "counterexample": "Country/audience alone must not imply a target language",
+      "missingSourceVerdict": "UNKNOWN",
+      "positiveFixture": "NOT_EXECUTED",
+      "negativeFixture": "NOT_EXECUTED",
+      "independentReviewer": "NOT_ASSIGNED"
+    },
+    {
+      "id": "CQ2",
+      "question": "Within HUMAN_DECISION, how does user may start with vague direction; proposal specificity depends on explicit confirmations hold, and what evidence blocks the counterexample?",
+      "answerSource": {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      },
+      "counterexample": "Do not auto-confirm inferred target or fabricate user requirement",
+      "missingSourceVerdict": "UNKNOWN",
+      "positiveFixture": "NOT_EXECUTED",
+      "negativeFixture": "NOT_EXECUTED",
+      "independentReviewer": "NOT_ASSIGNED"
+    },
+    {
+      "id": "CQ3",
+      "question": "Which SourceX ContentIR fields survive the current Transcript→ContentIR→Transcript roundtrip, and which richer provenance/variant, transformation review and resume claims remain unverified?",
+      "answerSource": {
+        "path": "restudio/src/restudio/contracts/vnext.py",
+        "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8"
+      },
+      "counterexample": "ContentIR.from_transcript copies segments and meta only; full provenance/variant transformation audit and professional losslessness do not follow from synthetic Transcript roundtrip",
+      "missingSourceVerdict": "UNKNOWN",
+      "positiveFixture": "NOT_EXECUTED",
+      "negativeFixture": "NOT_EXECUTED",
+      "independentReviewer": "NOT_ASSIGNED",
+      "answerSources": [
+        {
+          "path": "restudio/src/restudio/contracts/vnext.py",
+          "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8",
+          "scope": "TRANSCRIPT_CONTENTIR_PROJECTION"
+        },
+        {
+          "path": "restudio/tests/test_vnext.py",
+          "blob": "2258db12580eb8740cd8a91e26795b10a10356a9",
+          "scope": "SYNTHETIC_ROUNDTRIP_AND_REVIEW_RESUME_TEST_DEFINITION"
+        }
+      ],
+      "coverage": "BOUNDED_TRANSCRIPT_ROUNDTRIP_ONLY_NOT_FULL_SOURCE_TRANSFORMATION_LINEAGE"
+    }
+  ],
+  "external_oracle": {
+    "requiredForPromotingExternalClaims": true,
+    "sourceType": "APPROVED_AUTHORITATIVE_EXTERNAL_OR_HUMAN_DOMAIN_EXPERT",
+    "status": "NOT_RUN",
+    "note": "Not a precondition for constructing this preparation pack, is a precondition before promoting external industry facts"
+  },
+  "status": "EARLY_AUTHOR_SIDE_B3_REPAIR_PENDING_INDEPENDENT_RECHECK",
+  "product_code_unchanged": true,
+  "notes": "Fix only source qualification and counterexample coverage. Upstream product runtime authorization and real-world professional truth are not implied.",
+  "r12_author_source_repair": {
+    "finding": "R-R12-01_CONTENTIR_CQ3_INCORRECT_TARGET_DESIGN_SOURCE",
+    "status": "AUTHOR_TECHNICAL_REPAIR_INDEPENDENT_RECHECK_REQUIRED",
+    "native_tests": "NOT_RUN",
+    "independent_review": "NOT_ESTABLISHED",
+    "formal_g1_g5_accepted": 0
+  }
+}
