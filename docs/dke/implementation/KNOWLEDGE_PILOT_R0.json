@@ -11,7 +11,7 @@
     "g5": "NOT_ACCEPTED"
   },
   "method_issue": "https://github.com/kaicreator-mm/domain-forge/issues/209",
-  "classification": "BOUNDED_SOURCE_FIRST_AUTHOR_CANDIDATE_SCOPED_PROJECT_BINDING_REPAIR_NATIVE_RUN_R16_REVIEW_RECORDED",
+  "classification": "K4B_NATIVE_R16_PASS_R04_REPAIRED_R02_DRAFT_TO_PRODUCTION_OWNER_BLOCKED_K4A_NOT_ACCEPTED",
   "source_provenance": {
     "original_revision": "a5002fec02a55feddcad90f6122f8da507006534",
     "read_files": [
@@ -239,12 +239,12 @@
   },
   "qualification": {
     "g5_preparation_accepted": false,
-    "independent_critic": "NOT_RUN",
-    "owner_decision": "NOT_RUN",
-    "runtime_negatives_executed": false,
+    "independent_critic": "TECHNICAL_ADVERSARIAL_SOURCE_REVIEW_EXECUTED_K4A_FORMAL_ACCEPTANCE_NOT_ESTABLISHED",
+    "owner_decision": "NOT_RUN_PRODUCTION_ACCEPTANCE_BOUNDARY",
+    "runtime_negatives_executed": true,
     "external_legal_oracle": "NOT_ASSIGNED",
     "sap_qualified": false,
     "dis_eligible": false
   },
-  "next_action": "R16 native run and review recorded at 113031b: pytest 9 passed EXIT=0, R04 cross-project isolation verified at library and API layer, draft-to-production boundary verified as an enforced-nowhere gap (accepted write-never-read; UI select with save_pipeline=true overwrites production config). Controller accepts/rejects R16 review (K4a); Owner decides accepted semantics and preview/arm separation (K4c); K4b real execution-boundary negatives remain before any K5 SAP qualification; no premature K4/K5 or external semantic qualification."
+  "next_action": "Owner K4c decide whether select/save_pipeline counts as explicit user acceptance or enforce accepted flag before production arming; trace actual /ws/run boundary (R16 proven production config from unaccepted draft). Independent K4a acceptance still NOT_ESTABLISHED; no need repeat 9+4+7 native tests unless code changes. G5 0/70, K5 NOT_QUALIFIED."
 }
