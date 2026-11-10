@@ -187,5 +187,18 @@
     "Product/architecture authority must be reviewed against current exact version",
     "Any source is only a candidate until content verified"
   ],
-  "readiness": "SC02_RELEVANCE_SHORTLIST_NOT_FULL_REVIEW"
+  "readiness": "SC02_RELEVANCE_SHORTLIST_NOT_FULL_REVIEW",
+  "r1_representative_source_test_anchors": [
+    {
+      "path": "restudio/src/restudio/vnext/target_design.py",
+      "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5",
+      "verified_against_pinned_tree": true
+    },
+    {
+      "path": "restudio/tests/test_vnext.py",
+      "blob": "2258db12580eb8740cd8a91e26795b10a10356a9",
+      "verified_against_pinned_tree": true
+    }
+  ],
+  "qualification": "SC02_SOURCE_SHORTLIST_WITH_R1_REPRESENTATIVE_ANCHORS_NOT_COMPLETE"
 }
