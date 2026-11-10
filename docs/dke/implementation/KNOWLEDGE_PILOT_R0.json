@@ -1,0 +1,190 @@
+{
+  "schema": "devkit/dke-project-knowledge-pilot-r0",
+  "project": "restudio",
+  "as_of": "2026-11-11",
+  "authority_issue": "https://github.com/kaicreator-mm/devkit/issues/7",
+  "preparation": {
+    "owner_issue": "https://github.com/kaicreator-mm/devkit/issues/5",
+    "pr": "https://github.com/kaicreator-mm/restudio/pull/3",
+    "head": "211732744a0591bbbb0d3fd8f65d600f3b5f946a",
+    "packet_blob": "c9f362b716fab009713654aafb82fff0eff85f20",
+    "g5": "NOT_ACCEPTED"
+  },
+  "method_issue": "https://github.com/kaicreator-mm/domain-forge/issues/209",
+  "classification": "BOUNDED_SOURCE_FIRST_AUTHOR_CANDIDATE_NOT_INDEPENDENTLY_QUALIFIED",
+  "source_provenance": {
+    "original_revision": "a5002fec02a55feddcad90f6122f8da507006534",
+    "read_files": [
+      {
+        "path": "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+        "blob": "e434f3defaef9811dbbbc4f36be6d11a8395581e",
+        "kind": "PRODUCT_POLICY_FROZEN_PRD"
+      },
+      {
+        "path": "restudio/src/restudio/vnext/target_design.py",
+        "blob": "520b36ccd7eb18b28c0a186ecf97ad46f40229a5",
+        "kind": "IMPLEMENTATION"
+      },
+      {
+        "path": "restudio/src/restudio/contracts/vnext.py",
+        "blob": "0ec7f9a6fc874f616599fe479a0351ed164e11a8",
+        "kind": "IMPLEMENTATION_CONTRACT"
+      },
+      {
+        "path": "restudio/src/restudio/vnext/harness.py",
+        "blob": "0ab2d6de326d4b21f31cc68d60a3c51fa377393b",
+        "kind": "IMPLEMENTATION"
+      },
+      {
+        "path": "restudio/tests/test_vnext.py",
+        "blob": "2258db12580eb8740cd8a91e26795b10a10356a9",
+        "kind": "TEST_DEFINITION_ONLY"
+      }
+    ],
+    "source_scope": "Current vNext frozen product and pinned Python implementation; no full codebase or production/native test execution"
+  },
+  "claim_assessments": [
+    {
+      "id": "R01",
+      "kind": "PROJECT_POLICY_WITH_BOUNDED_IMPLEMENTATION",
+      "status": "BOUNDED_TEXT_SUPPORT_ONLY",
+      "scoped_statement": "Human intent parser avoids inferring target language from nationality/audience alone; explicit language requests can set desired_language. Proposal generation scores targets, but proposal result is not itself a human-confirmed execution decision.",
+      "source_paths": [
+        "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+        "restudio/src/restudio/vnext/target_design.py",
+        "restudio/tests/test_vnext.py"
+      ],
+      "counterexample": "Myanmar technician audience without explicit language must not be silently converted to my-MM localization",
+      "needs": [
+        "Run actual parser and conflicting-language negatives",
+        "Review how explicit language extraction distinguishes quoted source from user choice"
+      ]
+    },
+    {
+      "id": "R02",
+      "kind": "PROJECT_POLICY_AND_IMPLEMENTATION_SEAM",
+      "status": "POTENTIAL_CONFIRMATION_GATE_GAP_UNVERIFIED",
+      "scoped_statement": "TargetXProposal.required_confirmations includes target_language for localization without explicit language. make_spec() can still instantiate TargetXSpecification(target_language=None, accepted=False), while compile_plan() checks harness type/source but not accepted. This is not proof of unauthorized generation because compile_plan may be intended for draft planning; trace actual production entry/approval gate before changing behavior.",
+      "source_paths": [
+        "restudio/src/restudio/vnext/target_design.py",
+        "restudio/src/restudio/contracts/vnext.py",
+        "restudio/src/restudio/vnext/harness.py"
+      ],
+      "counterexample": "Proposal requiring target_language produces draft spec and it is executed/published without accepted target/confirmed language; conversely reject only at true execution boundary, not legitimate draft preview",
+      "needs": [
+        "Read execution entrypoint and accepted decision transitions",
+        "Run missing-language / unaccepted-spec execution negative",
+        "Owner decide whether compile_plan must allow preview planning"
+      ]
+    },
+    {
+      "id": "R03",
+      "kind": "IMPLEMENTATION_BEHAVIOR_AND_EXTERNAL_QUALITY_UNKNOWN",
+      "status": "BOUNDED_ROUNDTRIP_ONLY",
+      "scoped_statement": "ContentIR.from_transcript/to_transcript roundtrips legacy Transcript fields; richer ContentIR annotations/structure/variants are not represented in legacy Transcript conversion. Existing test confirms transcript-shaped v1 compatibility, not end-to-end losslessness or professional content quality.",
+      "source_paths": [
+        "restudio/src/restudio/contracts/vnext.py",
+        "restudio/tests/test_vnext.py",
+        "restudio/docs/vnext/PRD_vNext_FROZEN.md"
+      ],
+      "counterexample": "Annotated ContentIR converted through Transcript may drop richer annotations; exports and pipeline DONE cannot prove semantic fidelity or rights",
+      "needs": [
+        "Create scoped Rich-IR preservation/negative fixtures at actual serializer boundary",
+        "Independent subject-matter reviewer and source license clearance before professional quality claims"
+      ]
+    }
+  ],
+  "relation_candidate": {
+    "id": "R-REST-01",
+    "subject": "TargetDesign.TargetXProposal",
+    "predicate": "requires_human_decision_before_qualified_target_execution",
+    "object": "Production.TargetXSpecification",
+    "owner": "Restudio Target Design owns decision record; production Harness owns executable contract; content owner controls rights",
+    "status": "PROPOSED_PENDING_RUNTIME_GATE_NEGATIVE"
+  },
+  "element_strategy_candidates": [
+    {
+      "id": "A",
+      "root": "ContentTransformationKnowledge",
+      "children": [
+        "SourceIntent",
+        "TargetDesignProposal",
+        "HumanApprovalDecision",
+        "TargetSpecification",
+        "ContentIRAndReview"
+      ],
+      "global_semantic_element": null,
+      "owner_rules": [
+        "Human decision owns acceptance, not proposal score",
+        "TargetSpecification owns confirmed target attributes",
+        "ContentIR source links must not substitute human professional judgment"
+      ],
+      "status": "STRUCTURAL_PROPOSAL"
+    },
+    {
+      "id": "B",
+      "root": "ContentProduction",
+      "children": [
+        "ContentIR",
+        "TargetOutput"
+      ],
+      "separate_contexts": [
+        "IntentAndTargetProposal",
+        "HumanTargetDecision",
+        "ProductionHarness",
+        "ReviewAndEvidence"
+      ],
+      "global_semantic_element": "NoUnconfirmedTargetExecution (conditional on actual execution entrypoint proof)",
+      "status": "STRUCTURAL_ALTERNATIVE"
+    }
+  ],
+  "cq_worklist": [
+    {
+      "id": "CQ1",
+      "owner_candidate": "IntentAndTargetProposal",
+      "positive": "Explicit Burmese target language appears only when user requests language explicitly",
+      "negative": "Myanmar nationality/technician audience alone cannot infer my-MM target",
+      "test_state": "TEST_DEFINITION_PRESENT_NOT_EXECUTED"
+    },
+    {
+      "id": "CQ2",
+      "owner_candidate": "HumanTargetDecision",
+      "positive": "Confirmed choice produces versioned accepted specification before actual production",
+      "negative": "Missing required localization language/unaccepted draft spec never starts actual production but draft preview may be allowed",
+      "test_state": "NOT_EXECUTED"
+    },
+    {
+      "id": "CQ3",
+      "owner_candidate": "ContentIRAndReview",
+      "positive": "Legacy Transcript v1 fields preserved under limited ContentIR roundtrip",
+      "negative": "Richer IR annotations should not be falsely called losslessly preserved through legacy Transcript projection",
+      "test_state": "NOT_EXECUTED"
+    }
+  ],
+  "incremental_invalidation_proposal": {
+    "changed_sources": [
+      "user language extraction/intent parser",
+      "proposal required_confirmations rule",
+      "make_spec or production entry acceptance",
+      "ContentIR mapping and version"
+    ],
+    "stale": [
+      "R01/R02/R03",
+      "R-REST-01",
+      "Element strategy comparison",
+      "CQ1–CQ3",
+      "potential downstream Content/Target SAP"
+    ],
+    "consumer_closure": "UNKNOWN_PENDING_DEPENDENCY_REVIEW"
+  },
+  "qualification": {
+    "g5_preparation_accepted": false,
+    "independent_critic": "NOT_RUN",
+    "owner_decision": "NOT_RUN",
+    "runtime_negatives_executed": false,
+    "external_legal_oracle": "NOT_ASSIGNED",
+    "sap_qualified": false,
+    "dis_eligible": false
+  },
+  "next_action": "Independent source-first review and run actual execution negative for unaccepted TargetXSpecification; determine product-intended preview behavior before code repair. Run bounded IR v1 vs richer annotation evidence; do not confuse generative outputs with professional quality or licensed material."
+}
