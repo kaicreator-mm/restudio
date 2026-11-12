@@ -37,7 +37,7 @@ class SelectTarget(BaseModel):
     audience: str | None = None
     purpose: str | None = None
     usage_context: str | None = None
-    save_pipeline: bool = True
+    save_pipeline: bool = False
 
 
 class ResolveReview(BaseModel):
@@ -124,6 +124,15 @@ def select_target(design_id: str, body: SelectTarget) -> dict:
         plan, compiled = compile_plan(project_id=session.project_id, input_spec=cfg.input, spec=spec)
     except (KeyError, ValueError) as exc:
         raise HTTPException(400, str(exc)) from exc
+    # Selection produces a draft preview.  Only a separately accepted Target X
+    # decision may replace the runnable project configuration.  This API has
+    # no authenticated acceptance transition yet: fail closed rather than
+    # treating a UI click or save_pipeline=True as production authorization.
+    if body.save_pipeline and not spec.accepted:
+        raise HTTPException(
+            status_code=409,
+            detail="An accepted Target X decision is required to arm a production pipeline",
+        )
     session.selected_proposal_ids = [body.proposal_id]
     session.specs.append(spec)
     session.revision += 1

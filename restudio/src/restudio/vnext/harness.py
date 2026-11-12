@@ -81,6 +81,11 @@ def compile_plan(
     *, project_id: str, input_spec: InputSpec, spec: TargetXSpecification,
     harness: TransformationHarness | None = None,
 ) -> tuple[ProductionPlan, PipelineConfig]:
+    # A plan is project-scoped: a supplied Target X decision belongs to
+    # exactly the same project as the plan we are about to compile. Draft
+    # preview remains allowed; this check is independent of accepted state.
+    if spec.project_id != project_id:
+        raise ValueError("Target X specification belongs to another project")
     harness = harness or choose_harness(spec.target_type)
     if input_spec.type not in harness.source_kinds:
         raise ValueError(f"Harness {harness.id} does not support source kind {input_spec.type.value}")
