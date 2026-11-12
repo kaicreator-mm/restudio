@@ -11,7 +11,7 @@
     "g5": "NOT_ACCEPTED"
   },
   "method_issue": "https://github.com/kaicreator-mm/domain-forge/issues/209",
-  "classification": "K4B_NATIVE_R16_PASS_R04_REPAIRED_R02_DRAFT_TO_PRODUCTION_OWNER_BLOCKED_K4A_NOT_ACCEPTED",
+  "classification": "R04_R02_REPAIRED_R6_NATIVE_VERIFIED_DRAFT_ARM_FAIL_CLOSED_K4A_REVIEWER_HANDOFF_K4C_OWNER_PENDING",
   "source_provenance": {
     "original_revision": "a5002fec02a55feddcad90f6122f8da507006534",
     "read_files": [
@@ -169,7 +169,7 @@
       "owner_candidate": "HumanTargetDecision",
       "positive": "Confirmed choice produces versioned accepted specification before actual production",
       "negative": "Missing required localization language/unaccepted draft spec never starts actual production but draft preview may be allowed",
-      "test_state": "RUNTIME_EVIDENCE_R16_NO_ACCEPTED_GATE_ANYWHERE_DRAFT_SELECT_ARMS_PRODUCTION_OWNER_PENDING"
+      "test_state": "R6_NATIVE_RUN_409_FAIL_CLOSED_DRAFT_CANNOT_ARM_WS_RUN_PASSES_ON_PERSISTED_ORIGINAL"
     },
     {
       "id": "CQ3",
@@ -241,10 +241,49 @@
     "g5_preparation_accepted": false,
     "independent_critic": "TECHNICAL_ADVERSARIAL_SOURCE_REVIEW_EXECUTED_K4A_FORMAL_ACCEPTANCE_NOT_ESTABLISHED",
     "owner_decision": "NOT_RUN_PRODUCTION_ACCEPTANCE_BOUNDARY",
-    "runtime_negatives_executed": true,
+    "runtime_negatives_executed": "true_including_wsrun_r6",
     "external_legal_oracle": "NOT_ASSIGNED",
     "sap_qualified": false,
     "dis_eligible": false
   },
-  "next_action": "Owner K4c decide whether select/save_pipeline counts as explicit user acceptance or enforce accepted flag before production arming; trace actual /ws/run boundary (R16 proven production config from unaccepted draft). Independent K4a acceptance still NOT_ESTABLISHED; no need repeat 9+4+7 native tests unless code changes. G5 0/70, K5 NOT_QUALIFIED."
+  "next_action": "R6 at a8c69c2: draft cannot arm production (409 fail-closed, zero side effects), preview normal, real /ws/run executes persisted original only; 10/10 runtime + pytest 10/7/4 EXIT=0 all recorded. Independent reviewer to accept/reject K4a/K4b on this Exact-SHA; Owner K4c to define acceptance transition (accepted write path) if production arming is ever to become reachable; K5/Closure untouched.",
+  "native_review_r6": {
+    "round": "DIE_DKE14_R6_RESTUDIO_NATIVE_REPAIR",
+    "reviewed_head": "a8c69c297b541d132c8d1d28e01e202201078ad4",
+    "management": "https://github.com/kaicreator-mm/domain-intelligence-engineering/issues/9",
+    "environment": "Windows Git Bash; Python 3.14.7; pytest 9.1.1; pytest-asyncio 1.4.0; pydantic 2.13.5",
+    "module_binding": "worktree restudio/src binding probed before gating (stale editable install at C:/Dev/xCode/restudio hazard re-checked)",
+    "repair_scope_reviewed": [
+      "e2e1ac8 require accepted Target-X before arming runnable config",
+      "d58feb5 keep target selection draft preview-only (save_pipeline default False + frontend flip)",
+      "a8c69c2 test_unaccepted_target_preview_does_not_arm_run_config"
+    ],
+    "gates": {
+      "pytest_test_vnext": "python -m pytest -q restudio/tests/test_vnext.py at a8c69c2 -> 10 passed, EXIT=0",
+      "pytest_test_api": "adjacent regression -> 7 passed, EXIT=0",
+      "pytest_test_contracts": "adjacent regression -> 4 passed, EXIT=0",
+      "frontend": "vnext.ts boolean-literal flip save_pipeline true->false only; no local TS gate configured in repo, NOT_RUN with rationale"
+    },
+    "real_execution_chain": {
+      "driver": "_tmp/rs-i4-r6/verify_draft_arm_ws_r6.py (real deps singletons + real /ws/run websocket)",
+      "R6.1_preview_ok": "draft select (save_pipeline default False) -> 200, spec.accepted False, compiled preview has my-MM t2t node (PASS)",
+      "R6.2_config_untouched_by_preview": "persisted production config byte-equal after preview select (PASS)",
+      "R6.3_draft_plan_record_persisted": "production_plan record persisted project-scoped (PASS)",
+      "R6.4_arm_rejected_409": "save_pipeline=True on unaccepted draft -> HTTP 409 accepted-decision-required (PASS)",
+      "R6.5_arm_zero_side_effects": "gate fires before mutation: config unchanged, spec/plan counts unchanged (PASS)",
+      "R6.6_wsrun_completes_on_persisted_config": "real /ws/run with persisted config -> run_1, 20 events, 2 outputs, final=done (PASS)",
+      "R6.7_artifacts_from_original_only": "artifact formats mock_txt+bilingual_srt exactly; no draft-harness subtitle/dubbed_video (PASS)",
+      "R6.8_config_still_original_after_execution": "status completed, config byte-equal original after run (PASS)",
+      "R6.9_no_draft_language_in_production": "my-MM absent from persisted config end-to-end (PASS)",
+      "R6.10_run_log_recorded": "server-persisted run_log 19 events (PASS)",
+      "result": "10/10 PASS EXIT=0"
+    },
+    "findings": {
+      "draft_arm": "VERIFIED_REPAIRED_FAIL_CLOSED: no path from Target-X draft to runnable production config; accepted remains write-never-read so arm is unreachable via vnext until an Owner acceptance transition exists",
+      "preview": "VERIFIED_NORMAL: preview compilation, spec/plan record persistence and response payloads intact",
+      "bypass_notes": "pre-existing legacy PUT /api/projects/{id}/config still lets an explicit client save any pipeline config - out of Target-X draft flow scope (legacy UX entry, not reachable from vnext draft), flagged for Owner scope decision; /ws/run still accepts a client-supplied config by design (UI assembles PipelineConfig)",
+      "driver_iterations": "2 driver-side fixes only (str/Path typo; persistent vnext.db cross-run pollution required project-scoped counts) - no product change"
+    },
+    "gate_disclaimer": "No repair needed this round (product defect-free at a8c69c2). R6 does not self-sign K4a/K4b formal acceptance, Owner K4c, K5, or Closure; handoff to independent reviewer with Exact-SHA a8c69c2 + EXIT evidence."
+  }
 }
