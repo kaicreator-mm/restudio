@@ -21,7 +21,8 @@ export function selectTarget(
   return apiPost(`/vnext/target-design/${encodeURIComponent(id)}/select`, {
     proposal_id: proposalId,
     target_language: targetLanguage || null,
-    save_pipeline: true,
+    // Selection is a draft preview, not authorization to arm /ws/run.
+    save_pipeline: false,
   })
 }
 
