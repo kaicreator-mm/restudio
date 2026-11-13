@@ -1,0 +1,176 @@
+{
+  "schema": "die/dke9-r51-original-project-experience-addendum/v1",
+  "experience_id": "DKE9-XP-RESTUDIO-R51-02",
+  "project": "restudio",
+  "date": "2026-11-13",
+  "status": "OBSERVED_SOURCE_PATH_AUTHOR_MODEL_VERIFIED_NOT_NATIVE",
+  "methodOwner": "#24",
+  "modelOwner": "#9",
+  "sourceAuthority": "#8",
+  "bounded_context": "TARGET_DESIGN_DRAFT_VS_CONFIG_PERSISTENCE_VS_RUNTIME_EFFECT",
+  "source_r71": {
+    "repo": "kaicreator-mm/domain-intelligence-engineering",
+    "exactCommit": "c4941470f24c0ff580c20ecff3d5245c751589f1",
+    "path": "portfolio/preparation/RESTUDIO_DOWNSTREAM_CONSUMER_ACCEPTANCE_SOURCE_R71_20261113.json",
+    "gitBlob": "49847c9a10c6f595379be2fb6eab5a7b76ae18e9",
+    "scope": "STATIC_SOURCE_ONLY_NOT_B5"
+  },
+  "original_project": {
+    "repo": "kaicreator-mm/restudio",
+    "pr": 3,
+    "exactCommit": "6599b969b43127fd788d73596a2774807d9c3ff2",
+    "originalClaimIDs": [
+      "R01",
+      "R02",
+      "R03"
+    ],
+    "exactCodeBlobs": {
+      "product": [
+        "restudio/docs/vnext/PRD_vNext_FROZEN.md",
+        "e434f3defaef9811dbbbc4f36be6d11a8395581e"
+      ],
+      "api": [
+        "restudio/src/restudio/api/vnext.py",
+        "55d15b779975f730e5baa299ecb7907249dae149"
+      ],
+      "contract": [
+        "restudio/src/restudio/contracts/vnext.py",
+        "0ec7f9a6fc874f616599fe479a0351ed164e11a8"
+      ],
+      "producer": [
+        "restudio/src/restudio/vnext/target_design.py",
+        "520b36ccd7eb18b28c0a186ecf97ad46f40229a5"
+      ],
+      "compiler": [
+        "restudio/src/restudio/vnext/harness.py",
+        "0ab2d6de326d4b21f31cc68d60a3c51fa377393b"
+      ],
+      "store": [
+        "restudio/src/restudio/projects/store.py",
+        "ecd7e32b08feb2687c344b459b6fcc91d85b7e8e"
+      ],
+      "pipeline": [
+        "restudio/src/restudio/contracts/pipeline.py",
+        "903396838c99c8e93579a525b4fdb263d3a18b85"
+      ],
+      "tests": [
+        "restudio/tests/test_vnext.py",
+        "2258db12580eb8740cd8a91e26795b10a10356a9"
+      ]
+    }
+  },
+  "goal_and_constraints": "Correct a false inference that accepted=false draft implies no downstream side effects; keep approval, draft, plan, config, and actual transformation/external effects distinct; read-only originals.",
+  "original_hypothesis": "The R68 safe narrow conclusion 'draft accepted=false' plus no proven execution could be interpreted as no persistence effect before acceptance.",
+  "observed_refutation": "Pinned original select_target calls make_spec, compile_plan, then stores selected proposal/session, spec and production_plan. If body.save_pipeline is true (declared default), it calls projects.save_config; ProjectStore.save_config writes atomic project JSON config. Neither make_spec nor compile_plan inspected gates on accepted or required_confirmations. This is a source-visible conditional effect, not a proven runtime security incident.",
+  "alternatives": [
+    {
+      "choice": "ONE_CONSUMER_NODE",
+      "decision": "REJECT",
+      "why": "Hides differing durable effects and their authorization/compensation/rollback obligations"
+    },
+    {
+      "choice": "SINGLE_APPROVAL_GATE_AT_DRAFT_CREATION",
+      "decision": "REJECT",
+      "why": "accepted false is legal draft; cannot equate creation to execution or illicit bypass"
+    },
+    {
+      "choice": "SEPARATE_DRAFT_COMPILE_RECORD_CONFIG_EXECUTION",
+      "decision": "SELECT_AUTHOR_MODEL",
+      "why": "Each boundary can be independently source-pinned and falsified; actual external effect requires native/authorized Product evidence"
+    }
+  ],
+  "decision_rationale": "Use the earliest static code-proven observable boundary without inventing a runtime result. Internal design store writes are unconditional after plan generation; project config save is conditional; production transform not shown.",
+  "observed_mechanism": {
+    "initial": "Existing design session and compatible input config needed; compile_plan may reject source/target harness mismatch before side-effect section",
+    "stageFacts": [
+      {
+        "step": "DRAFT_MAKE_SPEC",
+        "kind": "MODEL_OBJECT",
+        "proof": "TargetXSpecification accepted defaults false"
+      },
+      {
+        "step": "COMPILE_PLAN",
+        "kind": "PLAN_AND_CONFIG_OBJECTS",
+        "proof": "Returns ProductionPlan, PipelineConfig, not actual pipeline runtime"
+      },
+      {
+        "step": "SAVE_SELECTION_AND_SPEC_AND_PLAN",
+        "kind": "INTERNAL_DURABLE_STORE",
+        "proof": "select_target calls put_design,put_spec,put production_plan after successful compile; save_pipeline flag does not gate these"
+      },
+      {
+        "step": "OPTIONAL_PROJECT_CONFIG_SAVE",
+        "kind": "PROJECT_PERSISTENT_MUTATION",
+        "proof": "select_target calls projects.save_config when save_pipeline true (default); atomic JSON project config write"
+      },
+      {
+        "step": "RUNTIME_EXECUTION",
+        "kind": "UNOBSERVED_EFFECT",
+        "proof": "No original Native execution/approval outcome demonstrated"
+      }
+    ]
+  },
+  "positive_case": "A draft TargetXSpecification remains accepted=false, yet source-visible design/plan stores can be written after compile; recording these effects is not asserting confirmed human consent.",
+  "negative_counterexample": "Inference 'accepted=false ⇒ no persistence side-effects' is false in pinned path; inference 'no accepted check ⇒ unauthorized production execution' is unsupported.",
+  "unknown_case": "When proposal requires target_language but caller omits it and save_pipeline defaults true, exact runtime input guards, successful persistence/rollback, higher-level approval and eventual runtime consumption remain UNKNOWN.",
+  "stale_change": "If API consumer, compiler, default save flag, config store or Product acceptance requirements change, re-evaluate only dependent consent/effect/Blueprint cells; do not rewrite original Claim in #9.",
+  "failure_cause": "Conflation of business approval status with intermediate persistence side effects; also R68's constructor-only observation did not include true downstream consumer.",
+  "successful_bounded_improvement": "Actual static source comparisons distinguish technical producer, stored artefacts, conditional project configuration and non-observed execution without claiming B5/P5/Oracle.",
+  "proposed_domain_element_split": [
+    {
+      "depth": 1,
+      "element": "TARGET_SELECTION",
+      "owner": "Product intent/actual selecting actor, authority UNKNOWN"
+    },
+    {
+      "depth": 2,
+      "element": "SPEC_DRAFT",
+      "owner": "Original system observation only; accepted=false"
+    },
+    {
+      "depth": 2,
+      "element": "PLAN_COMPILE",
+      "owner": "Harness compatibility and config producer"
+    },
+    {
+      "depth": 2,
+      "element": "SESSION_SPEC_PLAN_PERSIST",
+      "owner": "vnext design store version/correctness"
+    },
+    {
+      "depth": 2,
+      "element": "PROJECT_CONFIG_PERSIST",
+      "owner": "Project config owner, scope and rollback"
+    },
+    {
+      "depth": 2,
+      "element": "RUN_OR_EXTERNAL_EFFECT",
+      "owner": "Real Host/authorized execution, NOT_OBSERVED"
+    }
+  ],
+  "applicability_and_exclusion": {
+    "applies": "Target design and config authoring pipelines where object creation, durable store and runtime execution have distinct effects",
+    "excludes": "No claim of vulnerability, unauthorized runtime, real user action, rights grant or current Product acceptance rule",
+    "rights": "UNQUALIFIED_SOURCE_RIGHTS_AND_WORK_REUSE",
+    "qualification": "AUTHOR_MODEL_ONLY"
+  },
+  "validation_plan": [
+    "Source-First Owner must decide whether selecting draft and saving a project configuration counts as expected staging or must require explicit acceptance",
+    "Native negative test under exact original project Host: localized_video proposal with required target_language unconfirmed and default save flag; record HTTP result, exact project JSON diff, design store state and exception path",
+    "Test save_pipeline=false independently for spec/plan persistence; test save_config rejection separately for partial side effects and rollback",
+    "Verify actual runtime invocation guard and explicit human approval/rights before asserting unauthorized execution"
+  ],
+  "method_candidate": {
+    "id": "DKE-METHOD-GATED-SCOPE-R50",
+    "update": "Add independent persistence side-effect rung between consumer compile and runtime; state that a false accepted flag cannot prove absence of storage mutations",
+    "handoffIssue": 24,
+    "status": "REVISION_CANDIDATE_NOT_INDEPENDENTLY_ACCEPTED"
+  },
+  "realNative": "NOT_RUN",
+  "independentDomainReviewer": "NOT_RUN",
+  "sourceB5": "BLOCKED",
+  "qualifiedSAP": 0,
+  "refactorReady": false,
+  "noExtraApprovalGate": true,
+  "history": "R50 original project experience remains immutable: DKE9-XP-RESTUDIO-R50-01"
+}
