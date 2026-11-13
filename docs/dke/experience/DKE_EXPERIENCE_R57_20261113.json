@@ -1,0 +1,133 @@
+{
+  "schema": "die/dke9-r57-original-project-publisher-scope-and-modeling-experience/v1",
+  "id": "DKE9-XP-RESTUDIO-R57-EDITION-ORACLE",
+  "project": "restudio",
+  "date": "2026-11-13",
+  "theme": "C2PA25_SIGNED_CONTENT_VS_RIGHTS_AND_EDITORIAL_ACCEPTANCE",
+  "sourceLineage": {
+    "sourceOwner": "#8",
+    "r76": {
+      "repo": "kaicreator-mm/domain-intelligence-engineering",
+      "commit": "68f8eb3472428569ac2ad429bba49d64f869a7df",
+      "path": "portfolio/preparation/PRIMARY_PUBLISHER_SOURCE_BOUNDARIES_R76_20261113.json",
+      "gitBlob": "5698719d3b7e3a702438b23646e9a432a9d3efc2",
+      "sourceMinimalClaimId": "R76-DRAFT-RESTUDIO-CONTENT-PROVENANCE",
+      "qualification": "AUTHOR_DRAFT_REFERENCE_ONLY"
+    },
+    "original": {
+      "repo": "kaicreator-mm/restudio",
+      "exactHEAD": "6599b969b43127fd788d73596a2774807d9c3ff2",
+      "claimIDs": [
+        "R01",
+        "R02",
+        "R03"
+      ]
+    },
+    "publisher": [
+      {
+        "id": "R76-RESTUDIO-C2PA25",
+        "edition": "Specification 2.5, version history identifies October 2026; site states CC BY 4.0 except where noted",
+        "issuer": "C2PA",
+        "work": "Content Credentials — C2PA Technical Specification",
+        "scope": "Tamper-evident provenance only; not factual truth, ownership, copyright permission, legal sufficiency, editorial acceptance, merit or consent.",
+        "rights": "CC BY 4.0 stated except where noted; verify notices for third-party material.",
+        "url": "https://spec.c2pa.org/specifications/specifications/2.5/specs/C2PA_Specification.html"
+      }
+    ]
+  },
+  "originalDomainRoles": {
+    "objects": [
+      "ContentIR",
+      "ContentCredentialsManifest",
+      "AssetIngredient",
+      "EditorialDecision",
+      "DerivativeMediaRight"
+    ],
+    "oracleRequired": "INDEPENDENT_EDITOR_AND_RIGHTSHOLDER",
+    "sourcePositive": "C2PA 2.5 signs tamper-evident assertions linked to content assets"
+  },
+  "hypothesis": "A source publisher record alone proves current C2PA25_SIGNED_CONTENT_VS_RIGHTS_AND_EDITORIAL_ACCEPTANCE business correctness, permissions and actual outcome.",
+  "alternatives": [
+    {
+      "id": "A",
+      "approach": "Accept publisher edition/title as full domain truth",
+      "decision": "REJECT",
+      "why": "Publisher scope cannot prove live business event or permission"
+    },
+    {
+      "id": "B",
+      "approach": "Block any candidate DKE modelling before B5",
+      "decision": "REJECT",
+      "why": "Does not improve evidence-directed model refinement"
+    },
+    {
+      "id": "C",
+      "approach": "Split exact publisher release and model business outcome, issuer, jurisdiction, rights and independent verification",
+      "decision": "AUTHOR_SELECT",
+      "why": "Preserves limited real source facts without auto-certification"
+    }
+  ],
+  "observedPositive": "C2PA 2.5 signs tamper-evident assertions linked to content assets",
+  "negativeCounterexample": "Valid manifest documents an editor action while publication consent or source rights are missing",
+  "unknownAndRightsBoundary": "Signature integrity cannot determine factual truth, creative merit or legal permission",
+  "knowledgeEvolution": "Changed publisher edition/rights narrows to the affected original source-linked Element/SAP/Blueprint, with no propagation to other 13 project models.",
+  "elementSplitCounterexample": "A single global status Element would conflate 'signed asset provenance in C2PA core 2.5' with 'editor/rights holder consent to publication' despite separate issuing entities, dates and falsifiers.",
+  "recursiveElementCandidates": [
+    {
+      "name": "signed asset provenance in C2PA core 2.5",
+      "depth": 1,
+      "reviewStatus": "OFFICIAL_REFERENCE_SCOPE_ONLY"
+    },
+    {
+      "name": "rich ContentIR and actual transform lineage",
+      "depth": 1,
+      "reviewStatus": "OFFICIAL_REFERENCE_SCOPE_ONLY"
+    },
+    {
+      "name": "editor/rights holder consent to publication",
+      "depth": 2,
+      "reviewStatus": "UNKNOWN_FIELD_ORACLE"
+    },
+    {
+      "name": "accuracy and derivative work permissions",
+      "depth": 2,
+      "reviewStatus": "UNKNOWN_FIELD_ORACLE"
+    }
+  ],
+  "positiveCase": {
+    "input": "C2PA 2.5 signs tamper-evident assertions linked to content assets",
+    "expected": "SCOPED_PUBLISHER_REFERENCE_ONLY"
+  },
+  "negativeCase": {
+    "input": "Valid manifest documents an editor action while publication consent or source rights are missing",
+    "expected": "REJECT_BUSINESS_REALITY_AUTO_PROMOTION"
+  },
+  "unknownCase": {
+    "input": "Signature integrity cannot determine factual truth, creative merit or legal permission",
+    "expected": "UNKNOWN_HOLD_EXTERNAL_REALITY_AND_RIGHTS"
+  },
+  "staleCase": {
+    "input": "publisher edition, rightsholder or original normative Product changes",
+    "expected": "REPIN_AFFECTED_SOURCE_AND_REQUALIFY_DEPENDENT_SAP"
+  },
+  "reuseMethod": {
+    "handoff": "#24",
+    "method": "EXISTING_TRUST_BOUNDARY_PROOF_LADDER",
+    "noDuplicateCandidate": true
+  },
+  "improvement": "Review actual original Product/Code/Test and case-specific external issuer; challenge one real positive and negative case, plus UNKNOWN/STALE, with qualified independent Oracle; keep #8 B5/rights as separate owner step.",
+  "limitations": [
+    "No original business Native executed",
+    "No professional Oracle engaged",
+    "No work-specific license obtained",
+    "No #8 formal Source B5 accepted",
+    "No Function/ECP/AOT/SDK/Runtime implementation",
+    "Not a formal Domain App Blueprint acceptance"
+  ],
+  "qualification": {
+    "sourceB5": false,
+    "qualifiedOriginalSAP": 0,
+    "domainAppRefactorReady": false
+  },
+  "experienceNotExtraGate": true
+}
